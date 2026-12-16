@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1e6b3a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Ijol — Global Waste Exchange</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Ijol</h1>
+  <p>Global Waste Exchange — sampah lokal, ide global.</p>
+  <p>Sampah yang satu buang, jadi rezeki yang lain butuh — di kotamu sendiri. Ide upcycle bisa ditonton dari negara mana pun.</p>
+  <p><b>Panduan tujuan per negara:</b> sampahmu boleh ke mana di negaramu — bersumber, bertanggal, dan jujur bilang belum tahu. Bukan nasihat hukum.</p>
+  <p id="hitung"></p>
+</header>
+
+<section id="satu-pintu">
+  <h2>Aku punya sampah ini, bisa jadi apa?</h2>
+  <p>Satu pintu, tiga jalan: orang yang butuh di negara sama, pengepul/daur ulang senegara, ide upcycle + link dukungan kreatornya.</p>
+  <label>Foto sampah (opsional, hanya referensi)
+    <input type="file" id="foto-sampah" accept="image/*">
+  </label>
+  <div id="foto-preview"></div>
+  <label>Negaramu (pilih dari daftar)
+    <select id="negara-satu-pintu"></select>
+  </label>
+  <p class="catatan-form">Pilih jenis sampahmu:</p>
+  <div id="pilih-jenis-satu-pintu">
+    <button class="tombol-jenis" data-jenis="sisa-makanan" onclick="pilihJenisSatuPintu('sisa-makanan')">Sisa Makanan</button>
+    <button class="tombol-jenis" data-jenis="organik" onclick="pilihJenisSatuPintu('organik')">Organik / Daun</button>
+    <button class="tombol-jenis" data-jenis="plastik" onclick="pilihJenisSatuPintu('plastik')">Plastik</button>
+    <button class="tombol-jenis" data-jenis="kertas" onclick="pilihJenisSatuPintu('kertas')">Kertas / Kardus</button>
+    <button class="tombol-jenis" data-jenis="tekstil" onclick="pilihJenisSatuPintu('tekstil')">Tekstil / Kain</button>
+    <button class="tombol-jenis" data-jenis="logam" onclick="pilihJenisSatuPintu('logam')">Logam / Kaleng</button>
+    <button class="tombol-jenis" data-jenis="kaca" onclick="pilihJenisSatuPintu('kaca')">Kaca / Botol</button>
+  </div>
+  <div id="hasil-satu-pintu"></div>
+</section>
+
+<div id="pilih-wilayah">
+  <button class="tombol-wilayah aktif" data-wilayah="semua" onclick="pilihWilayah('semua')">Semua Wilayah</button>
+  <button class="tombol-wilayah" data-wilayah="surabaya" onclick="pilihWilayah('surabaya')">Surabaya</button>
+  <button class="tombol-wilayah" data-wilayah="tokyo" onclick="pilihWilayah('tokyo')">Tokyo</button>
+  <button class="tombol-wilayah" data-wilayah="berlin" onclick="pilihWilayah('berlin')">Berlin</button>
+</div>
+<p id="catatan-wilayah"></p>
+
+<nav>
+  <button class="tombol-tab aktif" data-tab="penawaran" onclick="pindahTab('penawaran')">Penawaran</button>
+  <button class="tombol-tab" data-tab="kebutuhan" onclick="pindahTab('kebutuhan')">Kebutuhan</button>
+  <button class="tombol-tab" data-tab="upcycle" onclick="pindahTab('upcycle')">Upcycle</button>
+  <button class="tombol-tab" data-tab="pasang" onclick="pindahTab('pasang')">Pasang Iklan</button>
+</nav>
+
+<main>
+  <section class="tab" id="tab-penawaran">
+    <h2>Penawaran Sampah</h2>
+    <p>Warga yang punya sampah dan mau dijemput / disalurkan.</p>
+    <div id="daftar-penawaran"></div>
+  </section>
+
+  <section class="tab" id="tab-kebutuhan" style="display:none">
+    <h2>Kebutuhan</h2>
+    <p>Peternak, petani, dan pengepul yang butuh sampah.</p>
+    <div id="daftar-kebutuhan"></div>
+  </section>
+
+  <section class="tab" id="tab-upcycle" style="display:none">
+    <h2>Ide Upcycle — Sampah Jadi Barang</h2>
+    <p>Feed global — ide upcycle dari negara mana pun. Hanya konten upcycle, bukan apa pun. Tiap proyek lengkap bahan, waktu, dan langkah.</p>
+    <div id="daftar-upcycle"></div>
+  </section>
+
+  <section class="tab" id="tab-pasang" style="display:none">
+    <h2>Pasang Penawaran</h2>
+    <p>Isi negara dan kotamu sendiri. Tukar sampah hanya lokal (negara sama, area sama diprioritaskan).</p>
+    <form id="form-penawaran">
+      <label>Negara (pilih dari daftar)<select name="negara" required></select></label>
+      <label>Kota <input name="kota" required maxlength="60" placeholder="cth: Surabaya / Jakarta / Berlin / kotamu"></label>
+      <label>Jenis sampah
+        <select name="jenis" required>
+          <option value="sisa-makanan">Sisa Makanan</option>
+          <option value="organik">Organik / Daun</option>
+          <option value="plastik">Plastik</option>
+          <option value="kertas">Kertas / Kardus</option>
+          <option value="tekstil">Tekstil / Kain</option>
+          <option value="logam">Logam / Kaleng</option>
+          <option value="kaca">Kaca / Botol</option>
+        </select>
+      </label>
+      <label>Jumlah (kg) <input name="jumlah" type="number" min="1" required></label>
+      <label>Kelurahan / Area <input name="kelurahan" required maxlength="80" placeholder="cth: Tenggilis Mejoyo / Shibuya / Kreuzberg"></label>
+      <label>Jadwal <input name="jadwal" required maxlength="80" placeholder="cth: Setiap sore, 16.00"></label>
+      <label>Kontak (nama + WA) <input name="kontak" required maxlength="80"></label>
+      <p class="catatan-form">Privasi: nama dan kontak yang kamu isi tampil terbuka ke semua pengunjung dan tersimpan di database bersama. Jangan isi alamat rumah persis. Foto tidak diupload.</p>
+      <label>Catatan <input name="catatan" maxlength="200" placeholder="cth: Nasi + sayur sisa warung"></label>
+      <label class="cek-daging"><input type="checkbox" name="dagingIkan"> Mengandung daging / ikan
+        <span class="catatan-form">Daging dan ikan tidak pernah boleh jadi pakan ternak (di negara mana pun).</span>
+      </label>
+      <button type="submit">Simpan Penawaran</button>
+    </form>
+
+    <h2>Pasang Kebutuhan</h2>
+    <form id="form-kebutuhan">
+      <label>Negara (pilih dari daftar)<select name="negara" required></select></label>
+      <label>Kota <input name="kota" required maxlength="60" placeholder="cth: Surabaya / Jakarta / Berlin / kotamu"></label>
+      <label>Jenis yang dibutuhkan
+        <select name="jenis" required>
+          <option value="sisa-makanan">Sisa Makanan</option>
+          <option value="organik">Organik / Daun</option>
+          <option value="plastik">Plastik</option>
+          <option value="kertas">Kertas / Kardus</option>
+          <option value="tekstil">Tekstil / Kain</option>
+          <option value="logam">Logam / Kaleng</option>
+          <option value="kaca">Kaca / Botol</option>
+        </select>
+      </label>
+      <label>Jumlah (kg) <input name="jumlah" type="number" min="1" required></label>
+      <label>Untuk apa
+        <select name="untuk" required>
+          <option value="pakan-ternak">Pakan Ternak</option>
+          <option value="kompos">Kompos</option>
+          <option value="daur-ulang">Daur Ulang</option>
+          <option value="bahan-baku">Bahan Baku</option>
+        </select>
+      </label>
+      <p class="catatan-form">Panduan aturan (bukan nasihat hukum): Uni Eropa sisa dapur/katering dilarang ke pakan ternak (Pasal 11); Indonesia bersyarat dan belum diverifikasi, jangan ke babi (risiko ASF); Jepang/negara lain belum dicek, default kompos. Opsi tujuan dibatasi per jenis sampah.</p>
+      <label>Kelurahan / Area <input name="kelurahan" required maxlength="80" placeholder="cth: Gunung Anyar / Setagaya / Kreuzberg"></label>
+      <label>Kontak (nama + peran) <input name="kontak" required maxlength="80" placeholder="cth: Peternak ayam Pak Slamet"></label>
+      <p class="catatan-form">Privasi: nama dan kontak tampil terbuka ke semua pengunjung dan tersimpan di database bersama.</p>
+      <label>Catatan <input name="catatan" maxlength="200" placeholder="cth: Butuh rutin tiap hari"></label>
+      <button type="submit">Simpan Kebutuhan</button>
+    </form>
+  </section>
+</main>
+
+<footer>
+  <p>Status: ditawarkan &rarr; dicocokkan &rarr; dijemput &rarr; selesai.</p>
+  <p>Harga pengepul di halaman ini HARGA CONTOH, bukan harga beneran.</p>
+  <p>Penawaran &amp; kebutuhan contoh Surabaya/Tokyo/Berlin berlabel SIMULASI — bukan pengguna atau mitra asli. Postingan nyata berlabel NYATA. Tanpa klaim kepatuhan regulasi atau kemitraan.</p>
+  <p>Ijol — Global Waste Exchange. Sampah itu lokal, ide itu global: tukar sampah hanya dalam satu negara (area sama diprioritaskan), ide upcycle bisa ditonton dari negara mana pun. Dibuat buat Arbiter Hacks V1, track Theme (Rethinking Waste). Biaya operasional Rp0 memakai tier gratis Vercel dan Supabase; data bersama tersimpan di Supabase, bukan tanpa server.</p>
+  <p>Bila database bersama tidak terjangkau, aplikasi menampilkan data lokal + contoh dan menyatakannya di halaman.</p>
+  <section id="tentang">
+    <h2>Tentang Ijol — jujur soal kompetitor</h2>
+    <p>Tiap bagian Ijol sudah ada yang mengerjakan: ShareWaste/Peels (sisa dapur ke tetangga), Olio (berbagi barang lokal), Rapel/Octopus/Duitin (anorganik di Indonesia), YouTube (konten upcycle). Nilai tambah Ijol adalah gabungan ketiganya dalam satu pintu: "Aku punya sampah ini, bisa jadi apa?" — tiga jalan sekaligus (orang yang butuh di negara sama, pengepul/daur ulang senegara, ide upcycle + link dukungan kreatornya). Ijol tidak mengklaim sebagai yang pertama.</p>
+    <p><b>Panduan tujuan per negara</b> (bukan nasihat hukum): Indonesia — sisa dapur ke pakan bersyarat, praktik umum belum diverifikasi, jangan ke babi (risiko ASF). Uni Eropa — sisa dapur/katering dilarang ke pakan ternak (Regulasi EC 1069/2009 Pasal 11). Jepang dan negara lain — belum dicek, default kompos. Daging/ikan tidak pernah ke pakan. Laporkan aturan negaramu bila kamu punya sumbernya.</p>
+  </section>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

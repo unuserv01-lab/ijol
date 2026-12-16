@@ -1,0 +1,90 @@
+/* Bank Sampah Antar Wilayah — mobile-first, sederhana */
+* { box-sizing: border-box; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  margin: 0; padding: 0 12px 24px;
+  background: #f4f1e8; color: #222;
+  max-width: 640px; margin-left: auto; margin-right: auto;
+}
+header { padding: 18px 4px 8px; }
+header h1 { font-size: 1.4rem; margin: 0 0 4px; color: #1e6b3a; }
+header p { margin: 2px 0; color: #555; }
+#satu-pintu {
+  background: #fff; border: 2px solid #1e6b3a; border-radius: 12px;
+  padding: 14px; margin: 12px 0;
+}
+#satu-pintu h2 { margin: 0 0 6px; font-size: 1.15rem; color: #1e6b3a; }
+#satu-pintu p { margin: 4px 0; }
+#pilih-jenis-satu-pintu { display: flex; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+.tombol-jenis {
+  padding: 8px 10px; border: 1px solid #1e6b3a; border-radius: 8px;
+  background: #fff; color: #1e6b3a; font-size: 0.9rem; cursor: pointer;
+}
+.tombol-jenis.aktif { background: #1e6b3a; color: #fff; }
+.jalan {
+  background: #f4f1e8; border: 1px solid #ddd; border-radius: 10px;
+  padding: 10px; margin: 10px 0;
+}
+.jalan h4 { margin: 0 0 6px; color: #1e6b3a; }
+.jalan ul { margin: 4px 0; padding-left: 18px; }
+.aturan {
+  background: #fff3cd; border: 1px solid #e6c200;
+  padding: 8px; border-radius: 6px; color: #5a4a00;
+  font-size: 0.9rem;
+}
+.catatan-form { font-size: 0.85rem; color: #666; font-weight: 400; }
+.cek-daging { font-weight: 600; }
+.cek-daging input { display: inline-block; width: auto; margin-right: 6px; }
+#tentang { margin-top: 14px; }
+#tentang h2 { font-size: 1rem; color: #1e6b3a; margin: 0 0 4px; }
+#pilih-wilayah { display: flex; gap: 6px; margin: 10px 0 4px; flex-wrap: wrap; }
+.tombol-wilayah {
+  flex: 1; padding: 10px 4px; border: 1px solid #1e6b3a;
+  background: #fff; color: #1e6b3a; border-radius: 8px;
+  font-size: 0.95rem; cursor: pointer; white-space: nowrap;
+}
+.tombol-wilayah.aktif { background: #1e6b3a; color: #fff; }
+#catatan-wilayah { font-size: 0.85rem; color: #8a6d00; margin: 2px 0 6px; }
+nav { display: flex; gap: 6px; margin: 10px 0; flex-wrap: wrap; }
+.tombol-tab {
+  flex: 1; padding: 10px 4px; border: 1px solid #1e6b3a;
+  background: #fff; color: #1e6b3a; border-radius: 8px;
+  font-size: 0.95rem; cursor: pointer;
+}
+.tombol-tab.aktif { background: #1e6b3a; color: #fff; }
+.kartu {
+  background: #fff; border: 1px solid #ddd; border-radius: 10px;
+  padding: 12px; margin: 10px 0;
+}
+.kartu h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.kartu p { margin: 4px 0; }
+.cocok { background: #e8f5e9; padding: 8px; border-radius: 6px; }
+.pertama {
+  background: #fff3cd; border: 1px solid #e6c200;
+  padding: 10px; border-radius: 6px; color: #5a4a00;
+}
+.tombol-dukung {
+  display: inline-block; padding: 8px 14px; border-radius: 8px;
+  background: #1e6b3a; color: #fff; text-decoration: none;
+  font-weight: 600;
+}
+.catatan-dukung { font-size: 0.85rem; color: #666; }
+.harga { color: #8a6d00; }
+button { cursor: pointer; }
+.kartu button {
+  padding: 6px 10px; border-radius: 6px;
+  border: 1px solid #1e6b3a; background: #fff; color: #1e6b3a;
+}
+form label { display: block; margin: 10px 0; font-weight: 600; }
+form input, form select {
+  display: block; width: 100%; margin-top: 4px; padding: 10px;
+  border: 1px solid #bbb; border-radius: 8px; font-size: 1rem;
+  background: #fff;
+}
+form button[type="submit"] {
+  width: 100%; padding: 12px; margin-top: 6px;
+  background: #1e6b3a; color: #fff; border: none;
+  border-radius: 8px; font-size: 1rem;
+}
+footer { margin-top: 20px; font-size: 0.85rem; color: #666; }
+footer p { margin: 4px 0; }
