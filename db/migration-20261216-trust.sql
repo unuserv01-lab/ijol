@@ -2,6 +2,11 @@
 -- Ijol — Migrasi trust/identity 2026-12-16
 -- Target: Supabase (Postgres 15+), project ref xxzgsclmmbkgmxgefyjf
 -- Jalankan SEKALI di Supabase Dashboard > SQL Editor (lihat README-db.md).
+-- PENTING: tempel file ini PERSIS apa adanya (copy-paste utuh), JANGAN
+-- ketik ulang per bagian — penyalinan manual pernah mengubah constraint
+-- kolom jenis menjadi constraint kolom judul (yang TIDAK ADA di posts)
+-- dan migrasi abort 42703 pada 2026-12-16.
+-- posts tidak punya kolom judul/nama/deskripsi; judul listing = jenis.
 -- Idempotent sejauh bisa: aman dijalankan ulang setelah sukses penuh
 -- (create if not exists, drop policy/trigger if exists, constraint
 --  dibungkus exception duplicate_object). TIDAK menjamin pemulihan
@@ -88,7 +93,65 @@ $$;
 --    daging_ikan, status, created_at). id tetap text agar kompatibel;
 --    post baru sebaiknya memakai gen_random_uuid()::text (default di
 --    bawah) supaya tidak bisa ditebak/ditabrak client.
+--    Tabel/kolom lama dibuat/ditambah bila belum ada (create/add if
+--    not exists) supaya migrasi tidak abort hanya karena skema live
+--    bergeser dari supabase-schema.sql; di produksi tabelnya sudah ada
+--    sehingga blok ini no-op. TIDAK ada kolom judul di posts.
 -- ---------------------------------------------------------------------
+create table if not exists public.posts (
+  id text primary key,
+  kind text not null check (kind in ('offer', 'need')),
+  jenis text not null,
+  jumlah numeric not null,
+  satuan text not null default 'kg',
+  negara text not null,
+  kota text not null,
+  radius_km numeric not null default 10,
+  jadwal text,
+  untuk text,
+  kontak text not null,
+  catatan text,
+  daging_ikan boolean not null default false,
+  status text not null default 'ditawarkan',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.upcycle (
+  id text primary key,
+  dari text not null,
+  nama text not null,
+  bahan jsonb not null default '[]'::jsonb,
+  alat jsonb not null default '[]'::jsonb,
+  waktu text,
+  kesulitan text,
+  langkah jsonb not null default '[]'::jsonb,
+  hasil text,
+  kreator text,
+  dukung text,
+  created_at timestamptz not null default now()
+);
+
+-- Kolom lama posts: tambah bila hilang SEBELUM constraint di bawah
+-- memakainya. Default aman untuk baris lama; app selalu mengisi nilai
+-- nyata saat insert. kontak sengaja tidak ditambah di sini: bila kolom
+-- itu sudah ter-drop oleh run sebelumnya, menambahnya lagi lalu
+-- men-drop lagi tidak ada gunanya (blok pemindahan di bagian 4 sudah
+-- memeriksa keberadaannya).
+alter table public.posts
+  add column if not exists kind text not null default 'offer',
+  add column if not exists jenis text not null default 'lainnya',
+  add column if not exists jumlah numeric not null default 1,
+  add column if not exists satuan text not null default 'kg',
+  add column if not exists negara text not null default 'ID',
+  add column if not exists kota text not null default '-',
+  add column if not exists radius_km numeric not null default 10,
+  add column if not exists jadwal text,
+  add column if not exists untuk text,
+  add column if not exists catatan text,
+  add column if not exists daging_ikan boolean not null default false,
+  add column if not exists status text not null default 'ditawarkan',
+  add column if not exists created_at timestamptz not null default now();
+
 alter table public.posts
   add column if not exists owner_id uuid
     references public.profiles (id) on delete set null,
@@ -293,8 +356,11 @@ create table if not exists public.moderation_actions (
   created_at timestamptz not null default now()
 );
 
--- Dokumen legal berversi. Baris ditanam admin SETELAH teks final;
--- migrasi ini sengaja tidak menanam versi pura-pura.
+-- Dokumen legal berversi. Versi draf yang dipakai auth.js
+-- (LEGAL_VERSION v1.0-draf-2026-12-16, slug tos/privacy) ditanam di
+-- bawah supaya FK legal_acceptances tidak gagal saat user pertama
+-- menyimpan profil; effective_at sengaja null karena teksnya masih
+-- DRAF menunggu tinjauan ahli hukum, bukan dokumen final berlaku.
 create table if not exists public.legal_documents (
   slug text not null check (char_length(slug) between 1 and 60),
   version text not null check (char_length(version) between 1 and 40),
@@ -302,6 +368,11 @@ create table if not exists public.legal_documents (
   created_at timestamptz not null default now(),
   primary key (slug, version)
 );
+
+insert into public.legal_documents (slug, version, effective_at)
+values ('tos', 'v1.0-draf-2026-12-16', null),
+       ('privacy', 'v1.0-draf-2026-12-16', null)
+on conflict (slug, version) do nothing;
 
 create table if not exists public.legal_acceptances (
   user_id uuid not null references public.profiles (id) on delete cascade,
@@ -1245,9 +1316,9 @@ commit;
 --      values ('<uuid-user-admin>', 'admin')
 --      on conflict do nothing;
 --    (profil user tsb harus sudah ada — FK ke profiles.)
--- 2. Tanam dokumen legal setelah teks final, contoh:
---      insert into public.legal_documents (slug, version, effective_at)
---      values ('tos', '<versi>', now()), ('privacy', '<versi>', now());
+-- 2. Versi draf tos/privacy v1.0-draf-2026-12-16 sudah ditanam migrasi
+--    (effective_at null). Setelah teks final ditinjau ahli hukum, tanam
+--    versi baru dan naikkan LEGAL_VERSION di auth.js bersamaan.
 -- 3. Data simulasi (kalau dipakai) ditanam admin/service-role dengan
 --    is_simulation = true; UI wajib melabeli "SIMULASI".
 -- =====================================================================
