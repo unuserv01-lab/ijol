@@ -585,6 +585,7 @@ var UPCYCLE_PROJECTS = [
 // perlu payment gateway. Data contoh memakai placeholder "#" dengan
 // label "contoh"; kreator asli mengisi link sendiri saat memposting.
 UPCYCLE_PROJECTS.forEach(function (u) {
+  if (!u.gambar) u.gambar = "upcycle/" + u.id.toLowerCase() + ".webp";
   if (!u.kreator) u.kreator = "Kreator Ijol (contoh)";
   if (!u.dukung) u.dukung = "#";
 });

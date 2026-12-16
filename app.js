@@ -242,15 +242,36 @@ function cocokWilayah(item) {
 }
 
 // --- MATCHING (LOKAL SAJA + ATURAN TUJUAN) --------------------------------
-// Syarat wajib: jenis sama, negara sama, status aktif, dan lolos
-// aturanTujuan (allowlist). Skor urutan: area/kelurahan sama +2,
-// kota sama +1, jumlah cukup +1. Bukan jarak/radius nyata — klaimnya
-// "negara sama, area sama diprioritaskan".
+// Syarat wajib: jenis sama, negara sama, status aktif (kedua pihak),
+// dan lolos aturanTujuan (allowlist). Skor urutan HIERARKIS
+// negara > kota > kecamatan > kelurahan: kesamaan wilayah kecil
+// hanya dihitung bila wilayah induknya sama, jadi kelurahan bernama
+// sama di kota lain tidak pernah mengalahkan kandidat sekota.
+// Bobot: kota sama +8, kecamatan sama (sekota) +4, kelurahan sama
+// (sekota, kecamatan tidak bertentangan) +2, jumlah cukup +1.
+// Bukan jarak/radius nyata — klaimnya "negara sama, wilayah sama
+// diprioritaskan bertingkat".
+function samaWilayah(x, y) {
+  return !!(x && y &&
+    String(x).trim().toLowerCase() === String(y).trim().toLowerCase());
+}
+function tingkatWilayah(a, b) {
+  // 0 negara beda/tak diketahui, 1 negara sama, 2 +kota, 3 +kecamatan,
+  // 4 +kelurahan. Kelurahan hanya naik bila kota sama dan kecamatan
+  // tidak bertentangan (keduanya terisi tapi berbeda = induk beda).
+  if (!a.negara || !b.negara || a.negara !== b.negara || a.negara === "XX") return 0;
+  if (!samaWilayah(a.kota, b.kota)) return 1;
+  var kecSama = samaWilayah(a.kecamatan, b.kecamatan);
+  var kecBentrok = !!(a.kecamatan && b.kecamatan && !kecSama);
+  if (samaWilayah(a.kelurahan, b.kelurahan) && !kecBentrok) return 4;
+  if (kecSama) return 3;
+  return 2;
+}
 function skorPasangan(a, b, jumlahCukup) {
-  var skor = 0;
-  if (a.kelurahan && b.kelurahan &&
-      a.kelurahan.trim().toLowerCase() === b.kelurahan.trim().toLowerCase()) skor += 2;
-  if (a.kota && b.kota && a.kota.trim().toLowerCase() === b.kota.trim().toLowerCase()) skor += 1;
+  var t = tingkatWilayah(a, b);
+  var skor = t >= 2 ? 8 : 0;
+  if (t >= 3) skor += 4;
+  if (t >= 4) skor += 2;
   if (jumlahCukup) skor += 1;
   return skor;
 }
@@ -276,9 +297,10 @@ function layakPasangan(offer, need) {
 }
 function alasanCocok(a, b, jumlahCukup) {
   var r = [];
-  if (a.kelurahan && b.kelurahan &&
-      a.kelurahan.trim().toLowerCase() === b.kelurahan.trim().toLowerCase()) r.push("Area sama");
-  else if (a.kota && b.kota && a.kota.trim().toLowerCase() === b.kota.trim().toLowerCase()) r.push("Kota sama");
+  var t = tingkatWilayah(a, b);
+  if (t >= 4) r.push("Kelurahan sama");
+  else if (t >= 3) r.push("Kecamatan sama");
+  else if (t >= 2) r.push("Kota sama");
   else r.push("Negara sama");
   r.push("Bahan sesuai");
   if (jumlahCukup) r.push("Jumlah cukup");
@@ -286,7 +308,8 @@ function alasanCocok(a, b, jumlahCukup) {
 }
 function matchForNeed(need) {
   var c = countryOf(need);
-  if (c === "XX" || !need.untuk) return [];
+  // Listing asal yang sudah selesai/tidak aktif tidak dapat rekomendasi.
+  if (c === "XX" || !need.untuk || !bisaDicocokkan(need)) return [];
   return offers.filter(function (o) {
     return bisaDicocokkan(o) && o.jenis === need.jenis && countryOf(o) === c &&
       o.simulasi === need.simulasi && !pemilikSama(o, need) && layakPasangan(o, need);
@@ -297,7 +320,8 @@ function matchForNeed(need) {
 }
 function matchForOffer(offer) {
   var c = countryOf(offer);
-  if (c === "XX") return [];
+  // Listing asal yang sudah selesai/tidak aktif tidak dapat rekomendasi.
+  if (c === "XX" || !bisaDicocokkan(offer)) return [];
   return needs.filter(function (n) {
     return bisaDicocokkan(n) && n.jenis === offer.jenis && countryOf(n) === c &&
       n.simulasi === offer.simulasi && !pemilikSama(n, offer) && layakPasangan(offer, n);
@@ -414,7 +438,9 @@ function dukungHtml(u) {
 }
 
 function upcycleCard(u) {
-  return "<div class='kartu'><h3>" + esc(u.nama) + "</h3><p>Dari: " +
+  var img = u.gambar ? "<img class='upcycle-img' src=\"" + esc(u.gambar) +
+    "\" alt=\"" + esc(u.nama) + "\" loading='lazy' width='800' height='600'>" : "";
+  return "<div class='kartu kartu-upcycle'>" + img + "<h3>" + esc(u.nama) + "</h3><p>Dari: " +
     esc(jenisNama(u.dari)) + " • " + esc(u.waktu) + " • " + esc(u.kesulitan) +
     "</p><p>Bahan: " + esc((u.bahan || []).join(", ")) + "</p><ol>" +
     (u.langkah || []).map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") +
@@ -628,6 +654,37 @@ function simpanKeSupabase(kind, item, userId) {
     owner_id: userId, catatan: item.catatan || null,
     daging_ikan: !!item.dagingIkan, status: item.status
   };
+  // Jalur utama: RPC ijol_buat_posting — insert posts + post_contacts
+  // dalam SATU transaksi PostgreSQL, berhasil dua-duanya atau batal
+  // dua-duanya (tidak ada postingan yatim tanpa kontak).
+  if (supabaseClient.rpc) {
+    return supabaseClient.rpc("ijol_buat_posting", {
+      p_id: item.id, p_kind: kind, p_jenis: item.jenis,
+      p_jumlah: item.jumlah, p_satuan: item.satuan || "kg",
+      p_negara: item.negara, p_kota: item.kota,
+      p_kelurahan: item.kelurahan || null,
+      p_jadwal: item.jadwal || null, p_untuk: item.untuk || null,
+      p_catatan: item.catatan || null,
+      p_daging_ikan: !!item.dagingIkan, p_kontak: item.kontak
+    }).then(function (res) {
+      if (!res.error) return { ok: true };
+      var msg = res.error.message || "";
+      var rpcBelumAda = res.error.code === "PGRST202" ||
+        res.error.code === "42883" ||
+        /could not find the function|function .* does not exist/i.test(msg);
+      if (!rpcBelumAda) return { ok: false, alasan: msg || "RPC ditolak" };
+      // Migrasi RPC belum dijalankan di server: fallback dua langkah
+      // lama (dengan pembersihan postingan yatim) supaya posting
+      // tetap jalan. Atomik penuh berlaku sesudah migrasi RPC.
+      return simpanDuaLangkah(kind, item, userId, row);
+    }).catch(function (e) {
+      return { ok: false, alasan: (e && e.message) || "jaringan gagal" };
+    });
+  }
+  return simpanDuaLangkah(kind, item, userId, row);
+}
+
+function simpanDuaLangkah(kind, item, userId, row) {
   function insertPost(r) { return supabaseClient.from("posts").insert(r); }
   return insertPost(row).then(function (res) {
     if (res.error && /kelurahan/.test(res.error.message || "")) {
@@ -644,9 +701,15 @@ function simpanKeSupabase(kind, item, userId) {
       contact_type: "whatsapp", contact_text: item.kontak
     }).then(function (res2) {
       if (res2.error) {
-        // Atomik sebisa client: hapus postingan yatim tanpa kontak.
+        // Fallback: hapus postingan yatim tanpa kontak, dan CEK hasil
+        // hapusnya — jangan mengaku dibatalkan kalau hapus gagal.
         return supabaseClient.from("posts").delete().eq("id", item.id)
-          .then(function () {
+          .then(function (res3) {
+            if (res3 && res3.error) {
+              return { ok: false, alasan: "postingan tersimpan menunggu moderasi, tetapi kontak gagal disimpan (" +
+                (res2.error.message || "ditolak") + ") dan pembatalan postingan gagal (" +
+                (res3.error.message || "ditolak") + ") — hubungi pengelola" };
+            }
             return { ok: false, alasan: "kontak gagal disimpan (" +
               (res2.error.message || "ditolak") + "); postingan dibatalkan, coba lagi" };
           }).catch(function () {
@@ -818,19 +881,32 @@ function tandaiSemuaDibaca() {
 }
 
 // --- DAMPAK (actual / simulated / estimated DIPISAH) -------------------------
+// Satuan TIDAK PERNAH dicampur: kg (sekali), kg/hari, dan kg/minggu
+// adalah besaran berbeda, dan penawaran tidak dijumlah dengan
+// kebutuhan (material yang sama bisa terhitung dua kali).
+function jumlahSatuan(list, satuan) {
+  return list.filter(function (x) { return x.satuan === satuan; })
+    .reduce(function (a, x) { return a + (x.jumlah || 0); }, 0);
+}
 function renderDampak() {
   var box = el("dampak-ijol");
   if (!box) return;
-  var simKg = offers.concat(needs).filter(function (x) { return x.simulasi; })
-    .reduce(function (a, x) { return a + (x.jumlah || 0); }, 0);
-  var potensiKg = offers.filter(function (x) {
+  var simOffers = offers.filter(function (x) { return x.simulasi; });
+  var simNeeds = needs.filter(function (x) { return x.simulasi; });
+  var simTersediaKg = jumlahSatuan(simOffers, "kg");
+  var simButuhHari = jumlahSatuan(simNeeds, "kg/hari");
+  var simButuhMinggu = jumlahSatuan(simNeeds, "kg/minggu");
+  var potensiKg = jumlahSatuan(offers.filter(function (x) {
     return !x.simulasi && x.moderation_status === "approved" && statusAktif(x);
-  }).reduce(function (a, x) { return a + (x.jumlah || 0); }, 0);
+  }), "kg");
   box.innerHTML =
     "<div class='jalan'><h4>Dampak nyata (actual)</h4>" +
     "<p id='dampak-actual'>Memuat agregat pertukaran selesai yang dikonfirmasi kedua pihak…</p></div>" +
-    "<div class='jalan'><h4>Contoh simulasi (simulated)</h4><p>" + simKg +
-    " kg pada listing contoh Surabaya/Tokyo/Berlin. Ini contoh, bukan dampak nyata.</p></div>" +
+    "<div class='jalan'><h4>Contoh simulasi (simulated)</h4><p>Material contoh tersedia: " +
+    simTersediaKg + " kg. Kebutuhan contoh periodik: " + simButuhHari +
+    " kg/hari dan " + simButuhMinggu + " kg/minggu (dihitung terpisah, " +
+    "tidak dijumlahkan dengan kg sekali jalan). Ini contoh " +
+    "Surabaya/Tokyo/Berlin, bukan dampak nyata.</p></div>" +
     "<div class='jalan'><h4>Potensi terestimasi (estimated)</h4><p>" + potensiKg +
     " kg penawaran nyata aktif yang menunggu pasangan. Belum teralihkan sampai pertukaran selesai dikonfirmasi kedua pihak.</p></div>";
   if (!supabaseReady()) return;

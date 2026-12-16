@@ -3,20 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1e6b3a">
+<meta name="theme-color" content="#122319">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Ijol — Global Waste Exchange</title>
+<title>IJOL • Rivalisme — Global Waste Exchange</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="auth.css">
 </head>
 <body>
 <header>
-  <h1>Ijol</h1>
-  <p>Global Waste Exchange — sampah lokal, ide global.</p>
-  <p>Sampah yang satu buang, jadi rezeki yang lain butuh — di kotamu sendiri. Ide upcycle bisa ditonton dari negara mana pun.</p>
-  <p><b>Panduan tujuan per negara:</b> sampahmu boleh ke mana di negaramu — bersumber, bertanggal, dan jujur bilang belum tahu. Bukan nasihat hukum.</p>
-  <p id="hitung"></p>
+  <div class="brandbar">
+    <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17C1 12 5 5 13 5h5m-4-4 4 4-4 4M19 7c4 5 0 12-8 12H6m4 4-4-4 4-4M9 14q0-5 6-5 0 6-6 5"/></svg>IJOL<span>RIVALISME</span></div>
+    <span class="pill">Sampah lokal · Ide global</span>
+  </div>
+  <section class="hero">
+    <div class="art" role="img" aria-label="Lampion mewah dari botol plastik daur ulang"></div>
+    <div class="tag">Global Waste Exchange</div>
+    <h1>Sampah lokal.<br><em>Ide global.</em></h1>
+    <p>Sampah yang satu buang, jadi rezeki yang lain butuh — di kotamu sendiri. Ide upcycle bisa ditonton dari negara mana pun.</p>
+    <p><b>Panduan tujuan per negara:</b> sampahmu boleh ke mana di negaramu — bersumber, bertanggal, dan jujur bilang belum tahu. Bukan nasihat hukum.</p>
+    <p id="hitung"></p>
+    <button class="btn-lime" onclick="document.getElementById('satu-pintu').scrollIntoView({behavior:'smooth'})">Cari penerima →</button>
+  </section>
 </header>
 <section id="auth-bar" aria-label="Login dan profil"></section>
 
@@ -32,13 +40,13 @@
   </label>
   <p class="catatan-form">Pilih jenis sampahmu:</p>
   <div id="pilih-jenis-satu-pintu">
-    <button class="tombol-jenis" data-jenis="sisa-makanan" onclick="pilihJenisSatuPintu('sisa-makanan')">Sisa Makanan</button>
-    <button class="tombol-jenis" data-jenis="organik" onclick="pilihJenisSatuPintu('organik')">Organik / Daun</button>
-    <button class="tombol-jenis" data-jenis="plastik" onclick="pilihJenisSatuPintu('plastik')">Plastik</button>
-    <button class="tombol-jenis" data-jenis="kertas" onclick="pilihJenisSatuPintu('kertas')">Kertas / Kardus</button>
-    <button class="tombol-jenis" data-jenis="tekstil" onclick="pilihJenisSatuPintu('tekstil')">Tekstil / Kain</button>
-    <button class="tombol-jenis" data-jenis="logam" onclick="pilihJenisSatuPintu('logam')">Logam / Kaleng</button>
-    <button class="tombol-jenis" data-jenis="kaca" onclick="pilihJenisSatuPintu('kaca')">Kaca / Botol</button>
+    <button class="tombol-jenis" data-jenis="sisa-makanan" onclick="pilihJenisSatuPintu('sisa-makanan')"><img src="upcycle/u20.webp" alt="" loading="lazy"><span>Sisa Makanan</span></button>
+    <button class="tombol-jenis" data-jenis="organik" onclick="pilihJenisSatuPintu('organik')"><img src="upcycle/u17.webp" alt="" loading="lazy"><span>Organik / Daun</span></button>
+    <button class="tombol-jenis" data-jenis="plastik" onclick="pilihJenisSatuPintu('plastik')"><img src="upcycle/u1.webp" alt="" loading="lazy"><span>Plastik</span></button>
+    <button class="tombol-jenis" data-jenis="kertas" onclick="pilihJenisSatuPintu('kertas')"><img src="upcycle/u2.webp" alt="" loading="lazy"><span>Kertas / Kardus</span></button>
+    <button class="tombol-jenis" data-jenis="tekstil" onclick="pilihJenisSatuPintu('tekstil')"><img src="upcycle/u4.webp" alt="" loading="lazy"><span>Tekstil / Kain</span></button>
+    <button class="tombol-jenis" data-jenis="logam" onclick="pilihJenisSatuPintu('logam')"><img src="upcycle/u3.webp" alt="" loading="lazy"><span>Logam / Kaleng</span></button>
+    <button class="tombol-jenis" data-jenis="kaca" onclick="pilihJenisSatuPintu('kaca')"><img src="upcycle/u16.webp" alt="" loading="lazy"><span>Kaca / Botol</span></button>
   </div>
   <div id="hasil-satu-pintu"></div>
 </section>
@@ -51,11 +59,11 @@
 </div>
 <p id="catatan-wilayah"></p>
 
-<nav>
-  <button class="tombol-tab aktif" data-tab="penawaran" onclick="pindahTab('penawaran')">Penawaran</button>
-  <button class="tombol-tab" data-tab="kebutuhan" onclick="pindahTab('kebutuhan')">Kebutuhan</button>
-  <button class="tombol-tab" data-tab="upcycle" onclick="pindahTab('upcycle')">Upcycle</button>
-  <button class="tombol-tab" data-tab="pasang" onclick="pindahTab('pasang')">Pasang Iklan</button>
+<nav class="tabbar" aria-label="Navigasi utama">
+  <button class="tombol-tab aktif" data-tab="penawaran" onclick="pindahTab('penawaran')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg><span>Penawaran</span></button>
+  <button class="tombol-tab" data-tab="kebutuhan" onclick="pindahTab('kebutuhan')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg><span>Kebutuhan</span></button>
+  <button class="tombol-tab" data-tab="upcycle" onclick="pindahTab('upcycle')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18c0-5-4-4-4-9a7 7 0 0 1 14 0c0 5-4 4-4 9ZM10 22h4"/></svg><span>Upcycle</span></button>
+  <button class="tombol-tab" data-tab="pasang" onclick="pindahTab('pasang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 7 9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10"/></svg><span>Pasang Iklan</span></button>
 </nav>
 
 <main>

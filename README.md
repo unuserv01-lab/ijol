@@ -177,6 +177,18 @@ Catatan lokal:
 - Uji di jendela privat setelah mengubah seed/cache agar
   `localStorage`/cache lama tidak menyembunyikan perubahan.
 
+## Migrasi database (urutan jalan di Supabase SQL Editor)
+
+Semua definisi skema produksi ada di repo, jalankan berurutan:
+
+1. `db/migration-20261216-trust.sql` — auth/profil, posts,
+   post_contacts, exchange, RLS.
+2. `db/migration-20261217-final.sql` — kolom `kelurahan`, trigger
+   listing selesai, view `impact_agregat` (satuan kg saja).
+3. `db/migration-20261217-rpc-atomik.sql` — RPC
+   `ijol_buat_posting` (listing + kontak atomik satu transaksi);
+   memuat ulang definisi nomor 2 secara idempoten.
+
 ## Struktur file
 
 Struktur baseline (sebelum mandat) — nama file mandat final

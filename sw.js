@@ -1,5 +1,5 @@
 // Ijol service worker — cache app shell, never cache API calls.
-var CACHE_NAME = "ijol-v6-final-20261217";
+var CACHE_NAME = "ijol-v9-ui-lampion-20261217";
 var APP_SHELL = [
   "/",
   "/index.html",
@@ -18,7 +18,8 @@ var APP_SHELL = [
   "/legal/legal.css",
   "/manifest.webmanifest",
   "/icon-192.png",
-  "/icon-512.png"
+  "/icon-512.png",
+  "/hero-lampion.webp"
 ];
 
 self.addEventListener("install", function (event) {

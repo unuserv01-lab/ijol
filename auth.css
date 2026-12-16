@@ -1,5 +1,5 @@
 /* Ijol — gaya modul auth + pertukaran. Mobile-first, tanpa framework.
-   Selaras style.css existing: hijau #1e6b3a, latar #f4f1e8, kartu putih
+   Selaras style.css existing: hijau #254d32, latar #f8f6ed, kartu putih
    border #ddd radius 10-12px, peringatan #fff3cd/#e6c200.
    Muat SETELAH style.css. */
 
@@ -8,7 +8,7 @@
   padding: 12px; margin: 12px 0;
 }
 #exchange-panel { margin: 12px 0; }
-#exchange-panel h2 { font-size: 1.1rem; color: #1e6b3a; margin: 8px 0; }
+#exchange-panel h2 { font-size: 1.1rem; color: #254d32; margin: 8px 0; }
 
 .ijol-auth-baris {
   display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
@@ -20,7 +20,7 @@
 
 #auth-bar button, #exchange-panel button {
   min-height: 44px; padding: 10px 14px; border-radius: 8px;
-  border: 1px solid #1e6b3a; background: #fff; color: #1e6b3a;
+  border: 1px solid #254d32; background: #fff; color: #254d32;
   font-size: 0.95rem; cursor: pointer;
 }
 #auth-bar button:disabled, #exchange-panel button:disabled {
@@ -28,18 +28,18 @@
 }
 #auth-bar button:focus-visible, #exchange-panel button:focus-visible,
 .ijol-form input:focus-visible, .ijol-form select:focus-visible {
-  outline: 3px solid #1e6b3a; outline-offset: 2px;
+  outline: 3px solid #254d32; outline-offset: 2px;
 }
 .ijol-tombol-utama {
-  background: #1e6b3a !important; color: #fff !important;
-  border-color: #1e6b3a !important; font-weight: 600;
+  background: #254d32 !important; color: #fff !important;
+  border-color: #254d32 !important; font-weight: 600;
 }
 .ijol-tombol-bahaya {
   border-color: #b3261e !important; color: #b3261e !important;
 }
 
 .ijol-form { margin: 10px 0; }
-.ijol-form h3 { margin: 6px 0; font-size: 1.05rem; color: #1e6b3a; }
+.ijol-form h3 { margin: 6px 0; font-size: 1.05rem; color: #254d32; }
 .ijol-form label { display: block; margin: 10px 0; font-weight: 600; }
 .ijol-form input, .ijol-form select {
   display: block; width: 100%; margin-top: 4px; padding: 10px;
@@ -48,7 +48,7 @@
 }
 .ijol-form button[type="submit"] {
   width: 100%; margin-top: 6px;
-  background: #1e6b3a; color: #fff; border: none;
+  background: #254d32; color: #fff; border: none;
   border-radius: 8px; font-size: 1rem; font-weight: 600;
 }
 .ijol-form-email button[type="submit"] { width: auto; }
@@ -57,14 +57,14 @@
   display: inline-block; width: auto; min-height: 0;
   margin-right: 8px; transform: scale(1.25); vertical-align: middle;
 }
-.ijol-cek a { color: #1e6b3a; }
+.ijol-cek a { color: #254d32; }
 
 .ijol-pesan {
   padding: 10px; border-radius: 8px; margin: 8px 0;
   font-size: 0.92rem; overflow-wrap: anywhere;
 }
 .ijol-pesan-info {
-  background: #e8f5e9; border: 1px solid #1e6b3a; color: #14401f;
+  background: #e8f5e9; border: 1px solid #254d32; color: #14401f;
 }
 .ijol-pesan-error {
   background: #fdecea; border: 1px solid #b3261e; color: #6b1611;
@@ -74,7 +74,7 @@
   display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
 }
 .ijol-kontak {
-  background: #e8f5e9; border: 1px solid #1e6b3a;
+  background: #e8f5e9; border: 1px solid #254d32;
   border-radius: 8px; padding: 10px; margin: 10px 0;
   overflow-wrap: anywhere;
 }
@@ -83,7 +83,7 @@
 
 /* Form konfirmasi inline (pengganti dialog bawaan browser) */
 .ijol-form-inline {
-  background: #fff; border: 1px solid #1e6b3a; border-radius: 12px;
+  background: #fff; border: 1px solid #254d32; border-radius: 12px;
   padding: 12px; margin: 10px 0;
 }
 .ijol-form-inline textarea {
@@ -96,6 +96,6 @@
 }
 .ijol-form-inline .ijol-aksi button {
   flex: 1 1 120px; min-height: 44px; padding: 10px 14px;
-  border-radius: 8px; border: 1px solid #1e6b3a; background: #fff;
-  color: #1e6b3a; font-size: 0.95rem; cursor: pointer;
+  border-radius: 8px; border: 1px solid #254d32; background: #fff;
+  color: #254d32; font-size: 0.95rem; cursor: pointer;
 }
