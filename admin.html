@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Ijol — Panel Admin / Moderasi</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px;
+         background: #f6f8f6; color: #16211a; max-width: 960px; margin-inline: auto; }
+  h1 { font-size: 1.4rem; } h2 { font-size: 1.1rem; margin-top: 28px; }
+  .kartu { background: #fff; border: 1px solid #d8e2da; border-radius: 10px;
+           padding: 12px 14px; margin: 10px 0; }
+  .peringatan { background: #fff4e0; border: 1px solid #e0b25a; }
+  .ditolak { background: #fde8e8; border: 1px solid #d88; }
+  .ok { background: #e6f4ea; border: 1px solid #7bb98d; }
+  label { display: block; margin: 8px 0; }
+  input, textarea, select { width: 100%; padding: 8px; box-sizing: border-box;
+    border: 1px solid #b9c8bc; border-radius: 6px; margin-top: 4px; }
+  button { padding: 8px 14px; border: 0; border-radius: 6px; cursor: pointer;
+           background: #1e6b3a; color: #fff; margin: 4px 4px 4px 0; }
+  button.sekunder { background: #5a6b5e; }
+  button.bahaya { background: #a33; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { border-bottom: 1px solid #e2eae3; padding: 6px; text-align: left;
+           vertical-align: top; word-break: break-word; }
+  .kecil { font-size: .85rem; color: #44544a; }
+  code { background: #eef2ee; padding: 1px 4px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>Ijol — Panel Admin / Moderasi</h1>
+<p class="kecil">
+  Panel ini hanya antarmuka. Hak akses ditegakkan oleh <b>Row Level Security (RLS)</b>
+  di Supabase berdasarkan tabel <code>user_roles</code> — bukan oleh tombol yang
+  disembunyikan di halaman ini. Akun tanpa role <code>admin</code> akan ditolak
+  oleh database walaupun membuka halaman ini. Uang tidak lewat Ijol; panel ini
+  tidak memproses pembayaran apa pun.
+</p>
+
+<div id="status-konfig"></div>
+<div id="status-sesi" class="kartu">Memeriksa sesi login…</div>
+
+<section id="bagian-login" class="kartu" hidden>
+  <h2>Masuk sebagai admin</h2>
+  <p class="kecil">Gunakan email yang sudah diberi role <code>admin</code> di tabel
+     <code>user_roles</code> (lihat KONFIGURASI.md — admin pertama dibuat lewat SQL Editor).</p>
+  <button id="tombol-google" type="button">Masuk dengan Google</button>
+  <form id="form-otp">
+    <label>Email untuk kode OTP
+      <input type="email" id="input-email" autocomplete="email" required
+             placeholder="email-admin@contoh.id">
+    </label>
+    <button type="submit" class="sekunder">Kirim kode OTP ke email</button>
+  </form>
+  <form id="form-verifikasi-otp">
+    <label>Kode OTP (6 digit dari email)
+      <input type="text" id="input-otp" inputmode="numeric" autocomplete="one-time-code"
+             maxlength="10" placeholder="123456">
+    </label>
+    <button type="submit" class="sekunder">Verifikasi kode</button>
+  </form>
+  <p id="pesan-login" class="kecil" role="status"></p>
+</section>
+
+<div id="bagian-ditolak" class="kartu ditolak" hidden>
+  <h2>Akses ditolak</h2>
+  <p id="teks-ditolak"></p>
+  <button id="tombol-keluar-1" type="button" class="sekunder">Keluar</button>
+</div>
+
+<main id="bagian-admin" hidden>
+  <p><button id="tombol-keluar-2" type="button" class="sekunder">Keluar</button>
+     <button id="tombol-muat-ulang" type="button">Muat ulang semua data</button></p>
+  <p id="pesan-aksi" class="kecil" role="status"></p>
+
+  <h2>1. Laporan pengguna (user_reports)</h2>
+  <p class="kecil">Status laporan: <code>open</code> → <code>reviewing</code> →
+     <code>resolved</code> / <code>dismissed</code>. Setiap perubahan beralasan
+     dan dicatat ke <code>moderation_actions</code>
+     (<code>target_type='report'</code>).</p>
+  <div id="daftar-laporan">Belum dimuat.</div>
+
+  <h2>2. Listing (posts) — approve / reject / hide / unhide</h2>
+  <p class="kecil">Listing baru mulai <code>posts.moderation_status='pending'</code>;
+     nilai sahnya <code>pending</code>/<code>approved</code>/<code>rejected</code>/
+     <code>hidden</code>. Kontak privat tidak ada di <code>posts</code> lagi
+     (pindah ke <code>post_contacts</code>) dan tidak ditampilkan di sini.
+     Alasan wajib diisi dan dicatat ke <code>moderation_actions</code>.</p>
+  <div id="daftar-listing">Belum dimuat.</div>
+
+  <h2>3. Akun pengguna (profiles) — suspend / restore</h2>
+  <p class="kecil">Suspend mengubah <code>profiles.account_status</code> menjadi
+     <code>suspended</code>; unsuspend mengembalikannya ke <code>active</code>
+     (nilai sah: <code>active</code>/<code>suspended</code>/<code>deleted</code>).
+     Email/telepon tidak ditampilkan panel ini.
+     Alasan wajib dan dicatat ke <code>moderation_actions</code>.</p>
+  <div id="daftar-profil">Belum dimuat.</div>
+
+  <h2>4. Riwayat tindakan moderasi (moderation_actions)</h2>
+  <div id="daftar-moderasi">Belum dimuat.</div>
+
+  <h2>5. Audit log (audit_log)</h2>
+  <div id="daftar-audit">Belum dimuat.</div>
+</main>
+
+<!--
+  URL proyek + anon key publik sudah tertanam sebagai default di admin.js
+  (publik by design; keamanan bertumpu pada RLS). JANGAN pernah menaruh
+  service_role key di file ini. window.SUPABASE_URL / SUPABASE_ANON_KEY
+  hanya perlu diset bila ingin menimpa default itu.
+-->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

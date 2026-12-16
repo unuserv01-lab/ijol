@@ -15,7 +15,7 @@ var LS_NEEDS = "ijol_v2_needs_local";
 
 // --- SUPABASE (database bersama, tier gratis) ---------------------------
 // Anon key memang publik by design; keamanan bertumpu pada RLS
-// (lihat supabase-schema.sql: anon hanya SELECT + INSERT).
+// (lihat supabase-schema.sql: anon hanya SELECT listing publik; insert wajib login (RLS)).
 var SUPABASE_URL = (typeof window !== "undefined" && window.SUPABASE_URL) || "https://xxzgsclmmbkgmxgefyjf.supabase.co";
 var SUPABASE_ANON_KEY = (typeof window !== "undefined" && window.SUPABASE_ANON_KEY) || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh4emdzY2xtbWJrZ214Z2VmeWpmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3Nzc1NjIsImV4cCI6MjExMjM1MzU2Mn0.Ya-rH6t6d-3Qs0uyRpc5mW3GOYxpaJ9WaNCWtKUxTyk";
 var supabaseClient = null;
@@ -48,6 +48,108 @@ function linkAman(url) {
 }
 function potong(s, maks) { return String(s == null ? "" : s).slice(0, maks); }
 
+
+// --- FORM INLINE (pengganti dialog bawaan browser) -------------------------
+// Satu form aktif pada satu waktu. Semua teks masuk lewat textContent
+// (escaping aman). Promise resolve: nilai textarea ("" bila tanpa
+// textarea) saat Konfirmasi, null saat Batal — batal tidak mengubah
+// apa pun. Dipakai app.js, auth.js, exchange.js (global.ijolFormInline).
+function ijolFormInline(opts) {
+  opts = opts || {};
+  return new Promise(function (resolve) {
+    if (typeof document === "undefined") { resolve(null); return; }
+    document.querySelectorAll(".ijol-form-inline").forEach(function (x) { x.remove(); });
+    var form = document.createElement("form");
+    form.className = "ijol-form ijol-form-inline";
+    form.setAttribute("role", "group");
+    if (opts.judul) {
+      var h = document.createElement("h3");
+      h.textContent = opts.judul;
+      form.appendChild(h);
+    }
+    if (opts.isi) {
+      var isi = document.createElement("p");
+      isi.className = "catatan-form";
+      isi.textContent = opts.isi;
+      form.appendChild(isi);
+    }
+    var area = null;
+    if (opts.labelTextarea) {
+      var label = document.createElement("label");
+      label.textContent = opts.labelTextarea;
+      area = document.createElement("textarea");
+      area.rows = 3;
+      area.maxLength = opts.maxlength || 2000;
+      if (opts.placeholder) area.placeholder = opts.placeholder;
+      label.appendChild(area);
+      form.appendChild(label);
+    }
+    var galat = document.createElement("p");
+    galat.className = "ijol-pesan ijol-pesan-error";
+    galat.style.display = "none";
+    form.appendChild(galat);
+    var baris = document.createElement("div");
+    baris.className = "ijol-aksi";
+    var konfirmasi = document.createElement("button");
+    konfirmasi.type = "submit";
+    konfirmasi.className = "ijol-tombol-utama";
+    konfirmasi.textContent = opts.labelKonfirmasi || "Konfirmasi";
+    var batal = document.createElement("button");
+    batal.type = "button";
+    batal.textContent = "Batal";
+    baris.appendChild(konfirmasi);
+    baris.appendChild(batal);
+    form.appendChild(baris);
+    var selesai = false;
+    function tutup(nilai) {
+      if (selesai) return;
+      selesai = true;
+      form.remove();
+      resolve(nilai);
+    }
+    batal.addEventListener("click", function () { tutup(null); });
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var nilai = area ? area.value.trim() : "";
+      if (area && opts.wajib && !nilai) {
+        galat.textContent = opts.pesanWajib || "Isi dulu kolom ini, atau tekan Batal.";
+        galat.style.display = "block";
+        area.focus();
+        return;
+      }
+      tutup(nilai);
+    });
+    if (opts.anchor && opts.anchor.parentNode) {
+      opts.anchor.parentNode.insertBefore(form, opts.anchor.nextSibling);
+    } else if (opts.wadah) {
+      opts.wadah.appendChild(form);
+    } else {
+      document.body.appendChild(form);
+    }
+    form.scrollIntoView({ behavior: "smooth", block: "center" });
+    (area || konfirmasi).focus();
+  });
+}
+// Pesan hasil inline di dalam wadah (pengganti alert).
+function ijolPesanInline(wadah, teks, jenis) {
+  if (!wadah || typeof document === "undefined") return;
+  var box = wadah.querySelector(":scope > .ijol-pesan-hasil");
+  if (!box) {
+    box = document.createElement("div");
+    box.className = "ijol-pesan-hasil";
+    wadah.appendChild(box);
+  }
+  box.className = "ijol-pesan ijol-pesan-hasil " +
+    (jenis === "error" ? "ijol-pesan-error" : "ijol-pesan-info");
+  box.textContent = teks;
+  box.style.display = teks ? "block" : "none";
+  if (teks) box.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+if (typeof window !== "undefined") {
+  window.ijolFormInline = ijolFormInline;
+  window.ijolPesanInline = ijolPesanInline;
+}
+
 // --- STATE ----------------------------------------------------------------
 var wilayahAktif = "semua";
 var offers = [];
@@ -76,13 +178,15 @@ function normalisasiItem(x, kind) {
     kota: potong(x.kota || (r ? r.nama : ""), 60),
     simulasi: !!x.simulasi,
     jenis: potong(x.jenis, 30),
-    jumlah: Number(x.jumlah) || 0,
+    jumlah: (isFinite(Number(x.jumlah)) && Number(x.jumlah) > 0 && Number(x.jumlah) <= 100000) ? Number(x.jumlah) : 0,
     satuan: potong(x.satuan || "kg", 20),
     untuk: potong(x.untuk || "", 30),
     kelurahan: potong(x.kelurahan || x.kota || "", 80),
     kecamatan: potong(x.kecamatan || x.kota || "", 80),
     jadwal: potong(x.jadwal || "", 80),
-    kontak: potong(x.kontak || "", 80),
+    kontak: x.simulasi ? potong(x.kontak || "", 80) : "",
+    owner_id: potong(x.owner_id || "", 64),
+    moderation_status: potong(x.moderation_status || (x.simulasi ? "approved" : "pending"), 20),
     catatan: potong(x.catatan || "", 200),
     status: STATUS.indexOf(x.status) !== -1 ? x.status : "ditawarkan",
     dagingIkan: !!x.dagingIkan
@@ -95,7 +199,7 @@ function gabungData(dbOffers, dbNeeds) {
     var peta = {};
     seed.forEach(function (x) { var i = normalisasiItem(x, kind); peta[i.id] = i; });
     (lokal || []).forEach(function (x) { var i = normalisasiItem(x, kind); if (!peta[i.id]) peta[i.id] = i; });
-    (db || []).forEach(function (x) { var i = normalisasiItem(x, kind); peta[i.id] = i; });
+    (db || []).forEach(function (x) { var i = normalisasiItem(x, kind); if (!peta[i.id] || !peta[i.id].simulasi) peta[i.id] = i; });
     return Object.keys(peta).map(function (k) { return peta[k]; });
   }
   offers = gabung(SEED_OFFERS, loadLocal(LS_OFFERS), dbOffers, "offer");
@@ -188,17 +292,22 @@ function labelWilayah(item) {
     (item.simulasi ? " • SIMULASI" : " • NYATA");
 }
 function tombolStatus(item, fn) {
-  if (!idAman(item.id)) return "";
+  if (!item.simulasi || !idAman(item.id)) return "";
   return " <button onclick=\"" + fn + "('" + esc(item.id) + "')\">Lanjut status</button>" +
     " <span class='catatan-form'>(status hanya tersimpan di perangkat ini)</span>";
 }
 
+function tombolMinat(item) {
+  if (item.simulasi || item.moderation_status !== "approved" || !idAman(item.id)) return "";
+  return " <button onclick=\"IjolExchange.requestExchangePrompt('" + esc(item.id) + "','" + esc(item.owner_id || "") + "')\">Ajukan minat</button>" +
+    " <button onclick=\"IjolExchange.reportPostPrompt('" + esc(item.id) + "')\">Laporkan</button>";
+}
 function offerCard(o) {
   var matches = matchForOffer(o);
   var matchHtml = matches.length
     ? "<p class='cocok'>Cocok dengan (negara sama, area sama diprioritaskan): " +
       matches.map(function (m) {
-        return esc(m.need.kontak) + " (" + esc(labelWilayah(m.need)) + " • " +
+        return "Kebutuhan " + esc(jenisNama(m.need.jenis)) + " (" + esc(labelWilayah(m.need)) + " • " +
           esc(m.need.kelurahan) + ", skor " + m.skor + ")";
       }).join(" | ") + "</p>"
     : "<p class='pertama'>Belum ada kebutuhan aktif yang cocok di negaramu. Bagikan Ijol ke tetanggamu!</p>";
@@ -212,7 +321,7 @@ function offerCard(o) {
   return "<div class='kartu'><h3>" + esc(jenisNama(o.jenis)) + " — " + esc(o.jumlah) +
     " " + esc(o.satuan) + "</h3><p>" + esc(labelWilayah(o)) + " • " + esc(o.kelurahan) +
     " • " + esc(o.jadwal) + "</p><p>" + esc(o.catatan) + "</p>" + dagingHtml + harga + matchHtml +
-    "<p>Status: <b>" + esc(STATUS_LABEL[o.status]) + "</b>" + tombolStatus(o, "advanceOffer") + "</p></div>";
+    "<p>Status: <b>" + esc(STATUS_LABEL[o.status]) + "</b>" + tombolStatus(o, "advanceOffer") + tombolMinat(o) + "</p></div>";
 }
 
 function needCard(n) {
@@ -239,9 +348,9 @@ function needCard(n) {
   return "<div class='kartu'><h3>Butuh: " + esc(jenisNama(n.jenis)) + " — " +
     esc(n.jumlah) + " " + esc(n.satuan) + "</h3><p>Untuk: " +
     esc(TUJUAN_LABEL[n.untuk] || n.untuk) + " • " + esc(labelWilayah(n)) + " • " +
-    esc(n.kelurahan) + "</p><p>" + esc(n.kontak) + " — " + esc(n.catatan) + "</p>" +
+    esc(n.kelurahan) + "</p><p>" + esc(n.catatan) + "</p>" +
     blokirHtml + matchHtml + "<p>Status: <b>" + esc(STATUS_LABEL[n.status]) + "</b>" +
-    tombolStatus(n, "advanceNeed") + "</p></div>";
+    tombolStatus(n, "advanceNeed") + tombolMinat(n) + "</p></div>";
 }
 
 function dukungHtml(u) {
@@ -335,7 +444,7 @@ function renderSatuPintu() {
   if (cocok.length) {
     html += "<ul>" + cocok.map(function (m) {
       var n = m.need;
-      return "<li>" + esc(n.kontak) + " — butuh untuk " +
+      return "<li>Kebutuhan — butuh untuk " +
         esc(TUJUAN_LABEL[n.untuk] || n.untuk) + " (" + esc(labelWilayah(n)) +
         " • " + esc(n.kelurahan) + ", " + esc(n.jumlah) + " " + esc(n.satuan) + ")</li>";
     }).join("") + "</ul>";
@@ -349,7 +458,7 @@ function renderSatuPintu() {
   }).slice(0, 2);
   terblokir.forEach(function (n) {
     var cek = aturanTujuan(kode, jenisSatuPintu, n.untuk, false, n.catatan);
-    html += "<p class='aturan'>Contoh terblokir: " + esc(n.kontak) + " (" +
+    html += "<p class='aturan'>Contoh terblokir (" +
       esc(labelWilayah(n)) + ") minta " + esc(TUJUAN_LABEL[n.untuk] || n.untuk) +
       " — " + esc(cek.alasan) + "</p>";
   });
@@ -367,7 +476,7 @@ function renderSatuPintu() {
     : "<p>Harga menyesuaikan pengepul setempat.</p>";
   if (pengepul.length) {
     html += "<ul>" + pengepul.map(function (n) {
-      return "<li>" + esc(n.kontak) + " (" + esc(labelWilayah(n)) + " • " +
+      return "<li>Kebutuhan daur ulang (" + esc(labelWilayah(n)) + " • " +
         esc(n.kelurahan) + ")</li>";
     }).join("") + "</ul>";
   }
@@ -401,7 +510,7 @@ function tampilFotoSampah(ev) {
 // jujur; tidak ada alert "tersimpan" palsu.
 function muatSupabase() {
   if (!supabaseReady()) { statusSinkron = "lokal"; return Promise.resolve(false); }
-  return supabaseClient.from("posts").select("*")
+  return supabaseClient.from("posts").select("id,kind,jenis,jumlah,satuan,negara,kota,jadwal,untuk,catatan,daging_ikan,status,owner_id,is_simulation,moderation_status,created_at").limit(500)
     .order("created_at", { ascending: true })
     .then(function (res) {
       if (res.error) { statusSinkron = "gagal"; return false; }
@@ -410,9 +519,9 @@ function muatSupabase() {
         var item = normalisasiItem({
           id: r.id, negara: r.negara, kota: r.kota, jenis: r.jenis,
           jumlah: r.jumlah, satuan: r.satuan, kelurahan: r.kota,
-          jadwal: r.jadwal, kontak: r.kontak, status: r.status,
+          jadwal: r.jadwal, status: r.status, owner_id: r.owner_id, moderation_status: r.moderation_status,
           catatan: r.catatan, dagingIkan: r.daging_ikan,
-          untuk: r.untuk, simulasi: false
+          untuk: r.untuk, simulasi: !!r.is_simulation
         }, r.kind === "need" ? "need" : "offer");
         if (r.kind === "need") n.push(item); else o.push(item);
       });
@@ -423,7 +532,7 @@ function muatSupabase() {
     .catch(function () { statusSinkron = "gagal"; return false; });
 }
 
-function simpanKeSupabase(kind, item) {
+function simpanKeSupabase(kind, item, userId) {
   if (!supabaseReady()) return Promise.resolve({ ok: false, alasan: "database tidak terkonfigurasi/terjangkau" });
   var row = {
     id: item.id, kind: kind, jenis: item.jenis,
@@ -431,12 +540,18 @@ function simpanKeSupabase(kind, item) {
     negara: item.negara, kota: item.kota,
     radius_km: 10,
     jadwal: item.jadwal || null, untuk: item.untuk || null,
-    kontak: item.kontak, catatan: item.catatan || null,
+    owner_id: userId, catatan: item.catatan || null,
     daging_ikan: !!item.dagingIkan, status: item.status
   };
   return supabaseClient.from("posts").insert(row).then(function (res) {
     if (res.error) return { ok: false, alasan: res.error.message || "insert ditolak" };
-    return { ok: true };
+    return supabaseClient.from("post_contacts").insert({
+      post_id: item.id, owner_id: userId,
+      contact_type: "whatsapp", contact_text: item.kontak
+    }).then(function (res2) {
+      if (res2.error) return { ok: false, alasan: "postingan tersimpan menunggu moderasi, tetapi kontak gagal disimpan: " + (res2.error.message || "ditolak") };
+      return { ok: true };
+    });
   }).catch(function (e) {
     return { ok: false, alasan: (e && e.message) || "jaringan gagal" };
   });
@@ -477,29 +592,36 @@ function bacaForm(f, kind) {
   return item;
 }
 
-function kirimForm(ev, kind) {
+async function kirimForm(ev, kind) {
   ev.preventDefault();
   var f = ev.target;
+  if (typeof IjolAuth === "undefined") {
+    ijolPesanInline(f, "Modul login belum termuat. Muat ulang halaman.", "error");
+    return;
+  }
+  var cekProfil = await IjolAuth.requireCompleteProfile();
+  if (!cekProfil.ok) { ijolPesanInline(f, cekProfil.alasan, "error"); return; }
   var item = bacaForm(f, kind);
   if (kind === "need") {
     var cek = aturanTujuan(item.negara, item.jenis, item.untuk, false, item.catatan);
-    if (!cek.boleh && !window.confirm(
-      "Panduan aturan: " + cek.alasan + "\n\nKebutuhan ini akan tampil terblokir dan tidak dicocokkan. Tetap simpan?")) {
-      return;
+    if (!cek.boleh) {
+      var tetap = await ijolFormInline({
+        judul: "Panduan aturan",
+        isi: cek.alasan + " Kebutuhan ini akan tampil terblokir dan tidak dicocokkan. Tetap simpan?",
+        labelKonfirmasi: "Tetap simpan",
+        anchor: f
+      });
+      if (tetap === null) return; // batal: tidak ada yang disimpan
     }
   }
-  if (kind === "offer") offers.push(item); else needs.push(item);
-  simpanLokalSaja();
-  renderAll(); renderSatuPintu();
-  simpanKeSupabase(kind, item).then(function (hasil) {
+  simpanKeSupabase(kind, item, cekProfil.user.id).then(function (hasil) {
     f.reset();
     if (kind === "need") batasiTujuan(f);
     if (hasil.ok) {
       statusSinkron = "tersinkron"; renderAll();
-      alert("Tersimpan di database bersama. Pengunjung lain bisa melihatnya.");
+      ijolPesanInline(f, "Tersimpan dan menunggu moderasi. Listing tampil publik setelah disetujui pengelola.", "info");
     } else {
-      alert("Tersimpan LOKAL di perangkat ini saja — database bersama gagal: " +
-        hasil.alasan + ". Pengunjung lain belum bisa melihatnya.");
+      ijolPesanInline(f, "Gagal menyimpan ke database: " + hasil.alasan + ". Postingan tidak ditampilkan sebagai nyata.", "error");
     }
   });
 }

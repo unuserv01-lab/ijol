@@ -8,6 +8,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Ijol — Global Waste Exchange</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="auth.css">
 </head>
 <body>
 <header>
@@ -17,6 +18,7 @@
   <p><b>Panduan tujuan per negara:</b> sampahmu boleh ke mana di negaramu — bersumber, bertanggal, dan jujur bilang belum tahu. Bukan nasihat hukum.</p>
   <p id="hitung"></p>
 </header>
+<section id="auth-bar" aria-label="Login dan profil"></section>
 
 <section id="satu-pintu">
   <h2>Aku punya sampah ini, bisa jadi apa?</h2>
@@ -96,7 +98,7 @@
       <label>Kelurahan / Area <input name="kelurahan" required maxlength="80" placeholder="cth: Tenggilis Mejoyo / Shibuya / Kreuzberg"></label>
       <label>Jadwal <input name="jadwal" required maxlength="80" placeholder="cth: Setiap sore, 16.00"></label>
       <label>Kontak (nama + WA) <input name="kontak" required maxlength="80"></label>
-      <p class="catatan-form">Privasi: nama dan kontak yang kamu isi tampil terbuka ke semua pengunjung dan tersimpan di database bersama. Jangan isi alamat rumah persis. Foto tidak diupload.</p>
+      <p class="catatan-form">Privasi: kontakmu tidak tampil publik. Kontak hanya dibagikan ke pihak pertukaran setelah kalian berdua sama-sama setuju. Jangan isi alamat rumah persis. Foto tidak diupload.</p>
       <label>Catatan <input name="catatan" maxlength="200" placeholder="cth: Nasi + sayur sisa warung"></label>
       <label class="cek-daging"><input type="checkbox" name="dagingIkan"> Mengandung daging / ikan
         <span class="catatan-form">Daging dan ikan tidak pernah boleh jadi pakan ternak (di negara mana pun).</span>
@@ -131,11 +133,12 @@
       <p class="catatan-form">Panduan aturan (bukan nasihat hukum): Uni Eropa sisa dapur/katering dilarang ke pakan ternak (Pasal 11); Indonesia bersyarat dan belum diverifikasi, jangan ke babi (risiko ASF); Jepang/negara lain belum dicek, default kompos. Opsi tujuan dibatasi per jenis sampah.</p>
       <label>Kelurahan / Area <input name="kelurahan" required maxlength="80" placeholder="cth: Gunung Anyar / Setagaya / Kreuzberg"></label>
       <label>Kontak (nama + peran) <input name="kontak" required maxlength="80" placeholder="cth: Peternak ayam Pak Slamet"></label>
-      <p class="catatan-form">Privasi: nama dan kontak tampil terbuka ke semua pengunjung dan tersimpan di database bersama.</p>
+      <p class="catatan-form">Privasi: kontakmu tidak tampil publik dan hanya dibagikan setelah kedua pihak pertukaran setuju.</p>
       <label>Catatan <input name="catatan" maxlength="200" placeholder="cth: Butuh rutin tiap hari"></label>
       <button type="submit">Simpan Kebutuhan</button>
     </form>
   </section>
+<section id="exchange-panel" aria-label="Pertukaran saya"></section>
 </main>
 
 <footer>
@@ -149,10 +152,13 @@
     <p>Tiap bagian Ijol sudah ada yang mengerjakan: ShareWaste/Peels (sisa dapur ke tetangga), Olio (berbagi barang lokal), Rapel/Octopus/Duitin (anorganik di Indonesia), YouTube (konten upcycle). Nilai tambah Ijol adalah gabungan ketiganya dalam satu pintu: "Aku punya sampah ini, bisa jadi apa?" — tiga jalan sekaligus (orang yang butuh di negara sama, pengepul/daur ulang senegara, ide upcycle + link dukungan kreatornya). Ijol tidak mengklaim sebagai yang pertama.</p>
     <p><b>Panduan tujuan per negara</b> (bukan nasihat hukum): Indonesia — sisa dapur ke pakan bersyarat, praktik umum belum diverifikasi, jangan ke babi (risiko ASF). Uni Eropa — sisa dapur/katering dilarang ke pakan ternak (Regulasi EC 1069/2009 Pasal 11). Jepang dan negara lain — belum dicek, default kompos. Daging/ikan tidak pernah ke pakan. Laporkan aturan negaramu bila kamu punya sumbernya.</p>
   </section>
+<p><a href="legal/index.html">Syarat Layanan &amp; Kebijakan Privasi</a> (versi v1.0-draf-2026-12-16, draf menunggu tinjauan ahli hukum).</p>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
+<script src="auth.js"></script>
+<script src="exchange.js"></script>
 </body>
 </html>
