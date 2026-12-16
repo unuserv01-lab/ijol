@@ -184,6 +184,10 @@ function normalisasiItem(x, kind) {
     kelurahan: potong(x.kelurahan || x.kota || "", 80),
     kecamatan: potong(x.kecamatan || x.kota || "", 80),
     jadwal: potong(x.jadwal || "", 80),
+    // Kontak nyata SENGAJA dikosongkan di state publik (render +
+    // localStorage tidak pernah memegangnya). Kontak formulir
+    // ditempel bacaForm() sesudah normalisasi, hanya untuk insert
+    // ke post_contacts — lihat bacaForm.
     kontak: x.simulasi ? potong(x.kontak || "", 80) : "",
     owner_id: potong(x.owner_id || "", 64),
     moderation_status: potong(x.moderation_status || (x.simulasi ? "approved" : "pending"), 20),
@@ -534,6 +538,12 @@ function muatSupabase() {
 
 function simpanKeSupabase(kind, item, userId) {
   if (!supabaseReady()) return Promise.resolve({ ok: false, alasan: "database tidak terkonfigurasi/terjangkau" });
+  // Kontak wajib ada SEBELUM postingan dibuat: post_contacts menolak
+  // contact_text kosong (CHECK 1-200), dan postingan tanpa kontak
+  // tidak bisa dihubungi pengaju mana pun.
+  if (!item.kontak || !String(item.kontak).trim()) {
+    return Promise.resolve({ ok: false, alasan: "kontak kosong — isi kontak (nama + WA) dulu" });
+  }
   var row = {
     id: item.id, kind: kind, jenis: item.jenis,
     jumlah: item.jumlah, satuan: item.satuan || "kg",
@@ -589,6 +599,11 @@ function bacaForm(f, kind) {
     status: "ditawarkan",
     dagingIkan: !!(f.dagingIkan && f.dagingIkan.checked)
   }, kind);
+  // normalisasiItem mengosongkan kontak non-simulasi demi state
+  // publik; kontak asli ditempel di sini, sesudah normalisasi,
+  // hanya untuk insert post_contacts di simpanKeSupabase. Item ini
+  // tidak pernah dirender / disimpan ke localStorage.
+  item.kontak = potong(f.kontak.value.trim(), 80);
   return item;
 }
 
@@ -615,9 +630,12 @@ async function kirimForm(ev, kind) {
     }
   }
   simpanKeSupabase(kind, item, cekProfil.user.id).then(function (hasil) {
-    f.reset();
-    if (kind === "need") batasiTujuan(f);
+    // Formulir hanya dikosongkan kalau simpan berhasil; kalau gagal,
+    // isian tetap ada supaya bisa diperbaiki/dicoba lagi tanpa
+    // mengetik ulang (termasuk kontaknya).
     if (hasil.ok) {
+      f.reset();
+      if (kind === "need") batasiTujuan(f);
       statusSinkron = "tersinkron"; renderAll();
       ijolPesanInline(f, "Tersimpan dan menunggu moderasi. Listing tampil publik setelah disetujui pengelola.", "info");
     } else {
