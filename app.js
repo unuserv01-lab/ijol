@@ -229,6 +229,8 @@ function pilihWilayah(id) {
   document.querySelectorAll(".tombol-wilayah").forEach(function (b) {
     b.classList.toggle("aktif", b.dataset.wilayah === id);
   });
+  var sel = document.getElementById("pilih-lokasi");
+  if (sel && sel.value !== id) sel.value = id;
   renderAll();
 }
 

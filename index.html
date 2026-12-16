@@ -7,6 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>IJOL • Rivalisme — Global Waste Exchange</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('ijol-theme')||'light';document.documentElement.lang=localStorage.getItem('ijol-lang')||'id'}catch(e){}</script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="auth.css">
 </head>
@@ -14,7 +15,10 @@
 <header>
   <div class="brandbar">
     <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17C1 12 5 5 13 5h5m-4-4 4 4-4 4M19 7c4 5 0 12-8 12H6m4 4-4-4 4-4M9 14q0-5 6-5 0 6-6 5"/></svg>IJOL<span>RIVALISME</span></div>
-    <span class="pill">Sampah lokal · Ide global</span>
+    <span class="pill pill-tagline">Sampah lokal · Ide global</span>
+    <label class="pill pill-lokasi">📍 <select id="pilih-lokasi" aria-label="Pilih lokasi" onchange="pilihWilayah(this.value)"><option value="semua">Semua Wilayah</option><option value="surabaya">Surabaya</option><option value="tokyo">Tokyo</option><option value="berlin">Berlin</option></select></label>
+    <button class="pill" id="btn-bahasa" onclick="ijolToggleLang()" aria-label="Switch to English">🌐 EN</button>
+    <button class="pill" id="btn-tema" onclick="ijolToggleTheme()" aria-pressed="false">☾ Gelap</button>
   </div>
   <section class="hero">
     <div class="art" role="img" aria-label="Lampion mewah dari botol plastik daur ulang"></div>
@@ -25,6 +29,7 @@
     <p id="hitung"></p>
     <button class="btn-lime" onclick="document.getElementById('satu-pintu').scrollIntoView({behavior:'smooth'})">Cari penerima →</button>
   </section>
+  <p class="legal-links"><a href="legal/syarat.html">Syarat Layanan (TOS)</a> · <a href="legal/privasi.html">Kebijakan Privasi</a> · <a href="legal/index.html">Dokumen Legal</a></p>
 </header>
 <section id="auth-bar" aria-label="Login dan profil"></section>
 
@@ -179,5 +184,6 @@
 <script src="app.js"></script>
 <script src="auth.js"></script>
 <script src="exchange.js"></script>
+<script src="prefs.js"></script>
 </body>
 </html>

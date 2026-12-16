@@ -191,3 +191,47 @@ footer a { color:var(--g); font-weight:650; }
   .hero h1 { font-size:25px; }
   .tombol-tab { min-width:54px; }
 }
+
+/* Tema gelap (toggle terang/gelap, pilihan disimpan) */
+html[data-theme="dark"] { --krim:#0d1811; --ink:#edf3e2; --mut:#b3c2a8; --line:#2b4030; --g:#a8d68f; }
+html[data-theme="dark"] body { background:var(--krim); color:var(--ink); }
+html[data-theme="dark"] .pill,
+html[data-theme="dark"] .tombol-jenis,
+html[data-theme="dark"] .tombol-wilayah,
+html[data-theme="dark"] .jalan,
+html[data-theme="dark"] .kartu,
+html[data-theme="dark"] #muat-lagi,
+html[data-theme="dark"] #satu-pintu select,
+html[data-theme="dark"] #satu-pintu input[type=file],
+html[data-theme="dark"] form input,
+html[data-theme="dark"] form select { background:#16261b; color:var(--ink); border-color:#33493a; }
+html[data-theme="dark"] .brand span { color:#9db08f; border-color:#33493a; }
+html[data-theme="dark"] nav.tabbar { background:#101f15f2; border-color:#2b4030; }
+html[data-theme="dark"] .tombol-tab { color:#a9bda0; }
+html[data-theme="dark"] .tombol-tab.aktif { color:var(--l); }
+html[data-theme="dark"] .tombol-tab.aktif svg { background:#2c4a2e; }
+html[data-theme="dark"] .tombol-jenis.aktif { background:#24402a; border-color:var(--l); }
+html[data-theme="dark"] .tombol-wilayah.aktif { background:var(--l); color:#152619; border-color:var(--l); }
+html[data-theme="dark"] .aturan, html[data-theme="dark"] .pertama { background:#33290f; border-color:#57481c; color:#f0d48a; }
+html[data-theme="dark"] .cocok { background:#1d3320; border-color:#33553a; }
+html[data-theme="dark"] .catatan-form, html[data-theme="dark"] footer,
+html[data-theme="dark"] .catatan-dukung { color:#9db08f; }
+html[data-theme="dark"] #catatan-wilayah, html[data-theme="dark"] .harga { color:#e8c96a; }
+html[data-theme="dark"] .kartu button, html[data-theme="dark"] .jalan button { border-color:#a8d68f66; color:var(--g); }
+html[data-theme="dark"] form button[type="submit"],
+html[data-theme="dark"] .tombol-dukung { background:#2c5a36; color:#fff; }
+html[data-theme="dark"] #auth-bar, html[data-theme="dark"] .ijol-form-inline { background:#16261b; border-color:#33493a; color:var(--ink); }
+html[data-theme="dark"] #auth-bar button, html[data-theme="dark"] #exchange-panel button,
+html[data-theme="dark"] .ijol-form input, html[data-theme="dark"] .ijol-form select,
+html[data-theme="dark"] .ijol-form-inline textarea,
+html[data-theme="dark"] .ijol-form-inline .ijol-aksi button { background:#101f15; color:var(--ink); border-color:#4a6b52; }
+html[data-theme="dark"] .ijol-auth-status { color:var(--ink); }
+html[data-theme="dark"] .ijol-pesan-info, html[data-theme="dark"] .ijol-kontak { background:#1d3320; color:#cde8c4; }
+html[data-theme="dark"] .ijol-pesan-error { background:#3a1714; color:#f3b8b1; }
+.pill-lokasi { display:inline-flex; align-items:center; gap:2px; }
+.pill-lokasi select { border:0; background:transparent; font:inherit; color:inherit; font-weight:650; max-width:118px; }
+.legal-links { margin:10px 2px 0; font-size:12.5px; }
+.legal-links a { color:var(--g); font-weight:650; }
+@media (max-width:650px) { .pill-tagline { display:none; } .brandbar { flex-wrap:wrap; height:auto; padding:10px 0; } }
+html[data-theme="dark"] .pill-lokasi select { color:var(--ink); }
+html[data-theme="dark"] .pill-lokasi select option { background:#16261b; }
