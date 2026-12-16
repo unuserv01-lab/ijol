@@ -138,7 +138,18 @@
       <button type="submit">Simpan Kebutuhan</button>
     </form>
   </section>
+<section id="notifikasi" aria-label="Notifikasi">
+  <h2>Notifikasi</h2>
+  <div id="daftar-notifikasi"><p class="catatan-form">Login untuk melihat notifikasi pertukaranmu.</p></div>
+  <p class="catatan-form">Notifikasi dalam aplikasi saja; email produk belum aktif (provider belum dikonfigurasi).</p>
+</section>
+<section id="dampak" aria-label="Dampak Ijol">
+  <h2>Dampak Ijol — jujur, dipisah</h2>
+  <p>Waste is local. Ideas are global. Sampah itu lokal, ide itu global.</p>
+  <div id="dampak-ijol"></div>
+</section>
 <section id="exchange-panel" aria-label="Pertukaran saya"></section>
+<p><button id="muat-lagi" style="display:none" onclick="muatSupabase(true).then(function(){renderAll();renderSatuPintu();})">Muat listing berikutnya</button></p>
 </main>
 
 <footer>

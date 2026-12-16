@@ -147,7 +147,9 @@
     var kode = String((input && input.countryCode) || "").trim().toUpperCase();
     if (!nama) errors.push("Nama tampil wajib diisi.");
     if (nama.length > 80) errors.push("Nama tampil maksimal 80 karakter.");
-    if (!/^[A-Z]{2}$/.test(kode)) {
+    if (kode === "XX") {
+      errors.push("Pilih negara asalmu dari daftar; negara lain belum didukung Ijol.");
+    } else if (!/^[A-Z]{2}$/.test(kode)) {
       errors.push("Pilih negara dari daftar.");
     } else if (daftarKode && daftarKode.length && daftarKode.indexOf(kode) === -1) {
       errors.push("Negara harus dipilih dari daftar yang tersedia.");
@@ -555,7 +557,7 @@
     if (!daftar.length) {
       return "<option value=''>Daftar negara belum dimuat</option>";
     }
-    return daftar.map(function (n) {
+    return daftar.filter(function (n) { return n.kode !== "XX"; }).map(function (n) {
       return "<option value=\"" + esc(n.kode) + "\"" +
         (n.kode === terpilih ? " selected" : "") + ">" +
         esc(n.nama) + " (" + esc(n.kode) + ")</option>";

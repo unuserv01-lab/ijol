@@ -152,6 +152,9 @@ if (typeof window !== "undefined") {
 
 // --- STATE ----------------------------------------------------------------
 var wilayahAktif = "semua";
+var uidSaya = null;
+var offsetMuat = 0;
+var UKURAN_HALAMAN = 100;
 var offers = [];
 var needs = [];
 
@@ -170,19 +173,21 @@ function saveLocal(key, data) {
 function normalisasiItem(x, kind) {
   var kode = normalisasiNegara(x.negara || x.region || "");
   var r = REGIONS.filter(function (y) { return y.kode === kode; })[0];
+  var kota = potong(String(x.kota || (r ? r.nama : "")).trim(), 60);
+  var regionDemo = (r && kota.toLowerCase() === r.nama.toLowerCase()) ? r.id : kode;
   return {
     id: potong(x.id, 64),
     kind: kind,
-    region: x.region || (r ? r.id : kode),
+    region: x.region || regionDemo,
     negara: kode,
-    kota: potong(x.kota || (r ? r.nama : ""), 60),
+    kota: kota,
     simulasi: !!x.simulasi,
     jenis: potong(x.jenis, 30),
     jumlah: (isFinite(Number(x.jumlah)) && Number(x.jumlah) > 0 && Number(x.jumlah) <= 100000) ? Number(x.jumlah) : 0,
     satuan: potong(x.satuan || "kg", 20),
     untuk: potong(x.untuk || "", 30),
-    kelurahan: potong(x.kelurahan || x.kota || "", 80),
-    kecamatan: potong(x.kecamatan || x.kota || "", 80),
+    kelurahan: potong(x.kelurahan || "", 80),
+    kecamatan: potong(x.kecamatan || "", 80),
     jadwal: potong(x.jadwal || "", 80),
     // Kontak nyata SENGAJA dikosongkan di state publik (render +
     // localStorage tidak pernah memegangnya). Kontak formulir
@@ -203,7 +208,8 @@ function gabungData(dbOffers, dbNeeds) {
     var peta = {};
     seed.forEach(function (x) { var i = normalisasiItem(x, kind); peta[i.id] = i; });
     (lokal || []).forEach(function (x) { var i = normalisasiItem(x, kind); if (!peta[i.id]) peta[i.id] = i; });
-    (db || []).forEach(function (x) { var i = normalisasiItem(x, kind); if (!peta[i.id] || !peta[i.id].simulasi) peta[i.id] = i; });
+    // data DB menang atas seed ber-id sama
+    (db || []).forEach(function (x) { var i = normalisasiItem(x, kind); peta[i.id] = i; });
     return Object.keys(peta).map(function (k) { return peta[k]; });
   }
   offers = gabung(SEED_OFFERS, loadLocal(LS_OFFERS), dbOffers, "offer");
@@ -230,10 +236,9 @@ function pilihWilayah(id) {
 function cocokWilayah(item) {
   if (wilayahAktif === "semua") return true;
   var r = regionById(wilayahAktif);
-  if (!r) return true;
+  if (!r) return false;
   return item.negara === r.kode &&
-    (item.kota.toLowerCase() === r.nama.toLowerCase() ||
-     item.region === r.id);
+    String(item.kota || "").trim().toLowerCase() === r.nama.toLowerCase();
 }
 
 // --- MATCHING (LOKAL SAJA + ATURAN TUJUAN) --------------------------------
@@ -243,27 +248,62 @@ function cocokWilayah(item) {
 // "negara sama, area sama diprioritaskan".
 function skorPasangan(a, b, jumlahCukup) {
   var skor = 0;
-  if (a.kelurahan && a.kelurahan.toLowerCase() === b.kelurahan.toLowerCase()) skor += 2;
-  if (a.kota && a.kota.toLowerCase() === b.kota.toLowerCase()) skor += 1;
+  if (a.kelurahan && b.kelurahan &&
+      a.kelurahan.trim().toLowerCase() === b.kelurahan.trim().toLowerCase()) skor += 2;
+  if (a.kota && b.kota && a.kota.trim().toLowerCase() === b.kota.trim().toLowerCase()) skor += 1;
   if (jumlahCukup) skor += 1;
   return skor;
 }
+function pemilikSama(a, b) {
+  return !!(a.owner_id && b.owner_id && a.owner_id === b.owner_id);
+}
+function bisaDicocokkan(item) {
+  return statusAktif(item) && (item.simulasi || item.moderation_status === "approved");
+}
+// Satu sumber keputusan kelayakan: catatan kedua pihak + flag daging
+// penawaran. Dipakai matching, kartu, satu pintu, dan (di exchange.js)
+// sebelum minat diajukan.
+function keputusanKelayakan(negara, jenis, untuk, dagingIkan, catatanA, catatanB) {
+  if (!untuk) return { boleh: false, tingkat: "dilarang", alasan: "Tujuan penggunaan belum dinyatakan." };
+  var a = aturanTujuan(negara, jenis, untuk, dagingIkan, catatanA || "");
+  if (!a.boleh) return a;
+  var b = aturanTujuan(negara, jenis, untuk, dagingIkan, catatanB || "");
+  return b.boleh ? a : b;
+}
+function layakPasangan(offer, need) {
+  return keputusanKelayakan(countryOf(need), offer.jenis, need.untuk,
+    offer.dagingIkan, offer.catatan, need.catatan).boleh;
+}
+function alasanCocok(a, b, jumlahCukup) {
+  var r = [];
+  if (a.kelurahan && b.kelurahan &&
+      a.kelurahan.trim().toLowerCase() === b.kelurahan.trim().toLowerCase()) r.push("Area sama");
+  else if (a.kota && b.kota && a.kota.trim().toLowerCase() === b.kota.trim().toLowerCase()) r.push("Kota sama");
+  else r.push("Negara sama");
+  r.push("Bahan sesuai");
+  if (jumlahCukup) r.push("Jumlah cukup");
+  return r.join(" · ");
+}
 function matchForNeed(need) {
   var c = countryOf(need);
+  if (c === "XX" || !need.untuk) return [];
   return offers.filter(function (o) {
-    return statusAktif(o) && o.jenis === need.jenis && countryOf(o) === c &&
-      (!need.untuk || aturanTujuan(c, o.jenis, need.untuk, o.dagingIkan, o.catatan).boleh);
+    return bisaDicocokkan(o) && o.jenis === need.jenis && countryOf(o) === c &&
+      o.simulasi === need.simulasi && !pemilikSama(o, need) && layakPasangan(o, need);
   }).map(function (o) {
-    return { offer: o, skor: skorPasangan(o, need, o.jumlah >= need.jumlah) };
+    var cukup = o.jumlah >= need.jumlah;
+    return { offer: o, skor: skorPasangan(o, need, cukup), alasan: alasanCocok(o, need, cukup) };
   }).sort(function (a, b) { return b.skor - a.skor; }).slice(0, 3);
 }
 function matchForOffer(offer) {
   var c = countryOf(offer);
+  if (c === "XX") return [];
   return needs.filter(function (n) {
-    return statusAktif(n) && n.jenis === offer.jenis && countryOf(n) === c &&
-      (!n.untuk || aturanTujuan(c, offer.jenis, n.untuk, offer.dagingIkan, offer.catatan).boleh);
+    return bisaDicocokkan(n) && n.jenis === offer.jenis && countryOf(n) === c &&
+      n.simulasi === offer.simulasi && !pemilikSama(n, offer) && layakPasangan(offer, n);
   }).map(function (n) {
-    return { need: n, skor: skorPasangan(n, offer, offer.jumlah >= n.jumlah) };
+    var cukup = offer.jumlah >= n.jumlah;
+    return { need: n, skor: skorPasangan(n, offer, cukup), alasan: alasanCocok(n, offer, cukup) };
   }).sort(function (a, b) { return b.skor - a.skor; }).slice(0, 3);
 }
 
@@ -293,7 +333,8 @@ function el(id) { return document.getElementById(id); }
 function labelWilayah(item) {
   var kota = item.kota || namaNegara(item.negara);
   return kota + ", " + namaNegara(item.negara) +
-    (item.simulasi ? " • SIMULASI" : " • NYATA");
+    (item.simulasi ? " • SIMULASI" :
+    item.moderation_status !== "approved" ? " • NYATA • BELUM TAMPIL PUBLIK (moderasi)" : " • NYATA");
 }
 function tombolStatus(item, fn) {
   if (!item.simulasi || !idAman(item.id)) return "";
@@ -302,7 +343,11 @@ function tombolStatus(item, fn) {
 }
 
 function tombolMinat(item) {
+  if (uidSaya && item.owner_id === uidSaya) return " <span class='catatan-form'>Postinganmu</span>";
   if (item.simulasi || item.moderation_status !== "approved" || !idAman(item.id)) return "";
+  if (!statusAktif(item)) return "";
+  if (item.kind === "need" && !keputusanKelayakan(countryOf(item), item.jenis,
+      item.untuk, false, item.catatan, "").boleh) return "";
   return " <button onclick=\"IjolExchange.requestExchangePrompt('" + esc(item.id) + "','" + esc(item.owner_id || "") + "')\">Ajukan minat</button>" +
     " <button onclick=\"IjolExchange.reportPostPrompt('" + esc(item.id) + "')\">Laporkan</button>";
 }
@@ -312,7 +357,7 @@ function offerCard(o) {
     ? "<p class='cocok'>Cocok dengan (negara sama, area sama diprioritaskan): " +
       matches.map(function (m) {
         return "Kebutuhan " + esc(jenisNama(m.need.jenis)) + " (" + esc(labelWilayah(m.need)) + " • " +
-          esc(m.need.kelurahan) + ", skor " + m.skor + ")";
+          esc(m.need.kelurahan) + " — " + esc(m.alasan) + ")";
       }).join(" | ") + "</p>"
     : "<p class='pertama'>Belum ada kebutuhan aktif yang cocok di negaramu. Bagikan Ijol ke tetanggamu!</p>";
   var dagingHtml = o.dagingIkan
@@ -362,8 +407,7 @@ function dukungHtml(u) {
   var link = linkAman(u.dukung);
   if (!link) {
     return "<p>Kreator: " + kreator + "</p>" +
-      "<p><a class='tombol-dukung' href='#' onclick='return false;'>Dukung kreator (contoh)</a> " +
-      "<span class='catatan-dukung'>Kreator isi link http/https Saweria / Ko-fi / PayPal sendiri — uang tidak lewat Ijol.</span></p>";
+      "<p><span class='catatan-dukung'>Link dukungan kreator belum tersedia untuk contoh ini — kreator mengisi link Saweria / Ko-fi / PayPal miliknya sendiri; uang tidak lewat Ijol.</span></p>";
   }
   return "<p>Kreator: " + kreator + "</p>" +
     "<p><a class='tombol-dukung' href=\"" + esc(link) + "\" target='_blank' rel='noopener noreferrer'>Dukung kreator</a></p>";
@@ -392,8 +436,11 @@ function renderAll() {
     el("daftar-upcycle").innerHTML = UPCYCLE_PROJECTS.map(upcycleCard).join("");
   }
   if (el("hitung")) {
-    el("hitung").textContent = fo.length + " penawaran • " + fn.length +
-      " kebutuhan • " + UPCYCLE_PROJECTS.length +
+    var nyataO = fo.filter(function (x) { return !x.simulasi; }).length;
+    var nyataN = fn.filter(function (x) { return !x.simulasi; }).length;
+    el("hitung").textContent = nyataO + " penawaran nyata • " + nyataN +
+      " kebutuhan nyata • " + (fo.length - nyataO + fn.length - nyataN) +
+      " contoh simulasi • " + UPCYCLE_PROJECTS.length +
       " proyek upcycle • tukar sampah lokal, ide upcycle global • data: " +
       (statusSinkron === "tersinkron" ? "tersinkron database bersama" :
        statusSinkron === "gagal" ? "database gagal dijangkau, menampilkan lokal + contoh" :
@@ -437,23 +484,26 @@ function renderSatuPintu() {
     esc(namaNegara(kode)) + " — tiga jalan:</h3>" + kartuAturanHtml(kode);
 
   // Jalan 1: orang yang butuh di negara sama, aktif, lolos aturan, urut skor.
-  var cocok = needs.filter(function (n) {
-    return statusAktif(n) && n.jenis === jenisSatuPintu && countryOf(n) === kode &&
-      (!n.untuk || aturanTujuan(kode, jenisSatuPintu, n.untuk, false, n.catatan).boleh);
-  }).map(function (n) {
-    return { need: n, skor: skorPasangan(n, { kelurahan: "", kota: "" }, false) +
-      (n.kota ? 1 : 0) };
-  }).sort(function (a, b) { return b.skor - a.skor; }).slice(0, 3);
+  var cocok = kode === "XX" ? [] : needs.filter(function (n) {
+    return bisaDicocokkan(n) && !n.simulasi && n.jenis === jenisSatuPintu &&
+      countryOf(n) === kode && !(uidSaya && n.owner_id === uidSaya) &&
+      keputusanKelayakan(kode, jenisSatuPintu, n.untuk, false, n.catatan, "").boleh;
+  }).slice(0, 3).map(function (n) { return { need: n }; });
   html += "<div class='jalan'><h4>1. Orang yang butuh (negara sama)</h4>";
   if (cocok.length) {
     html += "<ul>" + cocok.map(function (m) {
       var n = m.need;
       return "<li>Kebutuhan — butuh untuk " +
         esc(TUJUAN_LABEL[n.untuk] || n.untuk) + " (" + esc(labelWilayah(n)) +
-        " • " + esc(n.kelurahan) + ", " + esc(n.jumlah) + " " + esc(n.satuan) + ")</li>";
+        (n.kelurahan ? " • " + esc(n.kelurahan) : "") + ", " + esc(n.jumlah) +
+        " " + esc(n.satuan) + ")" + tombolMinat(n) +
+        " <button onclick=\"pindahTab('kebutuhan')\">Lihat kebutuhan</button></li>";
     }).join("") + "</ul>";
   } else {
-    html += "<p class='pertama'>Belum ada kebutuhan aktif yang cocok dan lolos panduan aturan di negara ini. Bagikan Ijol ke tetanggamu!</p>";
+    html += kode === "XX"
+      ? "<p class='pertama'>Negara belum terdaftar di Ijol — pencocokan lokal belum bisa dilakukan untuk negara ini.</p>"
+      : "<p class='pertama'>Belum ada kebutuhan nyata yang cocok dan lolos panduan aturan di negara ini.</p>" +
+        "<p><button onclick=\"pasangPenawaranSatuPintu()\">Pasang penawaran bahan ini</button></p>";
   }
   // Contoh terblokir yang relevan ditampilkan beserta alasannya.
   var terblokir = needs.filter(function (n) {
@@ -470,18 +520,21 @@ function renderSatuPintu() {
 
   // Jalan 2: pengepul / daur ulang senegara (bukan "terdekat").
   var hp = hargaPengepul(kode, jenisSatuPintu);
-  var pengepul = needs.filter(function (n) {
-    return statusAktif(n) && n.jenis === jenisSatuPintu && countryOf(n) === kode &&
-      (n.untuk === "daur-ulang" || n.untuk === "bahan-baku");
+  var idJalan1 = cocok.map(function (m) { return m.need.id; });
+  var pengepul = kode === "XX" ? [] : needs.filter(function (n) {
+    return bisaDicocokkan(n) && !n.simulasi && n.jenis === jenisSatuPintu &&
+      countryOf(n) === kode && idJalan1.indexOf(n.id) === -1 &&
+      (n.untuk === "daur-ulang" || n.untuk === "bahan-baku") &&
+      keputusanKelayakan(kode, jenisSatuPintu, n.untuk, false, n.catatan, "").boleh;
   }).slice(0, 2);
-  html += "<div class='jalan'><h4>2. Pengepul / daur ulang senegara</h4>";
+  html += "<div class='jalan'><h4>2. Daur ulang senegara (kebutuhan nyata, bukan direktori pengepul)</h4>";
   html += hp.harga !== undefined
     ? "<p>Harga pengepul (contoh): " + esc(hp.mataUang) + hp.harga.toLocaleString("id-ID") + "/kg</p>"
     : "<p>Harga menyesuaikan pengepul setempat.</p>";
   if (pengepul.length) {
     html += "<ul>" + pengepul.map(function (n) {
-      return "<li>Kebutuhan daur ulang (" + esc(labelWilayah(n)) + " • " +
-        esc(n.kelurahan) + ")</li>";
+      return "<li>Kebutuhan daur ulang (" + esc(labelWilayah(n)) +
+        (n.kelurahan ? " • " + esc(n.kelurahan) : "") + ")" + tombolMinat(n) + "</li>";
     }).join("") + "</ul>";
   }
   html += "</div>";
@@ -491,7 +544,8 @@ function renderSatuPintu() {
   html += "<div class='jalan'><h4>3. Ide upcycle untuk bahan ini (global)</h4>";
   if (ide.length) {
     html += ide.slice(0, 3).map(upcycleCard).join("");
-    if (ide.length > 3) html += "<p>+" + (ide.length - 3) + " ide lagi di tab Upcycle.</p>";
+    if (ide.length > 3) html += "<p>+" + (ide.length - 3) + " ide lagi.</p>";
+    html += "<p><button onclick=\"pindahTab('upcycle')\">Jelajahi ide upcycle</button></p>";
   } else {
     html += "<p>Belum ada ide upcycle untuk bahan ini — jadilah kreator pertamanya!</p>";
   }
@@ -499,6 +553,14 @@ function renderSatuPintu() {
   out.innerHTML = html;
 }
 
+function pasangPenawaranSatuPintu() {
+  pindahTab("pasang");
+  var f = el("form-penawaran");
+  if (f && jenisSatuPintu) f.jenis.value = jenisSatuPintu;
+  var sel = el("negara-satu-pintu");
+  if (f && sel && sel.value !== "XX") f.negara.value = sel.value;
+  if (f) f.scrollIntoView({ behavior: "smooth" });
+}
 function tampilFotoSampah(ev) {
   var f = ev.target.files && ev.target.files[0];
   var prev = el("foto-preview");
@@ -512,28 +574,41 @@ function tampilFotoSampah(ev) {
 // --- SUPABASE: GABUNG, BUKAN GANTI -------------------------------------------
 // Seed contoh tidak pernah diganti isi DB. Kegagalan tulis dilaporkan
 // jujur; tidak ada alert "tersimpan" palsu.
-function muatSupabase() {
+function muatSupabase(tambah) {
   if (!supabaseReady()) { statusSinkron = "lokal"; return Promise.resolve(false); }
-  return supabaseClient.from("posts").select("id,kind,jenis,jumlah,satuan,negara,kota,jadwal,untuk,catatan,daging_ikan,status,owner_id,is_simulation,moderation_status,created_at").limit(500)
-    .order("created_at", { ascending: true })
-    .then(function (res) {
-      if (res.error) { statusSinkron = "gagal"; return false; }
-      var o = [], n = [];
-      (res.data || []).forEach(function (r) {
-        var item = normalisasiItem({
-          id: r.id, negara: r.negara, kota: r.kota, jenis: r.jenis,
-          jumlah: r.jumlah, satuan: r.satuan, kelurahan: r.kota,
-          jadwal: r.jadwal, status: r.status, owner_id: r.owner_id, moderation_status: r.moderation_status,
-          catatan: r.catatan, dagingIkan: r.daging_ikan,
-          untuk: r.untuk, simulasi: !!r.is_simulation
-        }, r.kind === "need" ? "need" : "offer");
-        if (r.kind === "need") n.push(item); else o.push(item);
-      });
-      gabungData(o, n);
-      statusSinkron = "tersinkron";
-      return true;
-    })
-    .catch(function () { statusSinkron = "gagal"; return false; });
+  if (!tambah) offsetMuat = 0;
+  var kolom = "id,kind,jenis,jumlah,satuan,negara,kota,kelurahan,jadwal,untuk,catatan,daging_ikan,status,owner_id,is_simulation,moderation_status,created_at";
+  function ambil(k) {
+    return supabaseClient.from("posts").select(k)
+      .order("created_at", { ascending: false })
+      .range(offsetMuat, offsetMuat + UKURAN_HALAMAN - 1);
+  }
+  return ambil(kolom).then(function (res) {
+    if (res.error && /kelurahan/.test(res.error.message || "")) {
+      return ambil(kolom.replace("kelurahan,", ""));
+    }
+    return res;
+  }).then(function (res) {
+    if (res.error) { statusSinkron = "gagal"; return false; }
+    var o = tambah ? offers.filter(function (x) { return !x.simulasi; }) : [];
+    var n = tambah ? needs.filter(function (x) { return !x.simulasi; }) : [];
+    (res.data || []).forEach(function (r) {
+      var item = normalisasiItem({
+        id: r.id, negara: r.negara, kota: r.kota, jenis: r.jenis,
+        jumlah: r.jumlah, satuan: r.satuan, kelurahan: r.kelurahan || "",
+        jadwal: r.jadwal, status: r.status, owner_id: r.owner_id,
+        moderation_status: r.moderation_status, catatan: r.catatan,
+        dagingIkan: r.daging_ikan, untuk: r.untuk, simulasi: !!r.is_simulation
+      }, r.kind === "need" ? "need" : "offer");
+      if (r.kind === "need") n.push(item); else o.push(item);
+    });
+    offsetMuat += (res.data || []).length;
+    gabungData(o, n);
+    statusSinkron = "tersinkron";
+    var btn = el("muat-lagi");
+    if (btn) btn.style.display = (res.data || []).length >= UKURAN_HALAMAN ? "" : "none";
+    return true;
+  }).catch(function () { statusSinkron = "gagal"; return false; });
 }
 
 function simpanKeSupabase(kind, item, userId) {
@@ -547,20 +622,38 @@ function simpanKeSupabase(kind, item, userId) {
   var row = {
     id: item.id, kind: kind, jenis: item.jenis,
     jumlah: item.jumlah, satuan: item.satuan || "kg",
-    negara: item.negara, kota: item.kota,
+    negara: item.negara, kota: item.kota, kelurahan: item.kelurahan || null,
     radius_km: 10,
     jadwal: item.jadwal || null, untuk: item.untuk || null,
     owner_id: userId, catatan: item.catatan || null,
     daging_ikan: !!item.dagingIkan, status: item.status
   };
-  return supabaseClient.from("posts").insert(row).then(function (res) {
+  function insertPost(r) { return supabaseClient.from("posts").insert(r); }
+  return insertPost(row).then(function (res) {
+    if (res.error && /kelurahan/.test(res.error.message || "")) {
+      var tanpa = Object.assign({}, row); delete tanpa.kelurahan;
+      return insertPost(tanpa).then(function (res2) {
+        return res2.error ? res2 : { data: res2.data, kelurahanHilang: true };
+      });
+    }
+    return res;
+  }).then(function (res) {
     if (res.error) return { ok: false, alasan: res.error.message || "insert ditolak" };
     return supabaseClient.from("post_contacts").insert({
       post_id: item.id, owner_id: userId,
       contact_type: "whatsapp", contact_text: item.kontak
     }).then(function (res2) {
-      if (res2.error) return { ok: false, alasan: "postingan tersimpan menunggu moderasi, tetapi kontak gagal disimpan: " + (res2.error.message || "ditolak") };
-      return { ok: true };
+      if (res2.error) {
+        // Atomik sebisa client: hapus postingan yatim tanpa kontak.
+        return supabaseClient.from("posts").delete().eq("id", item.id)
+          .then(function () {
+            return { ok: false, alasan: "kontak gagal disimpan (" +
+              (res2.error.message || "ditolak") + "); postingan dibatalkan, coba lagi" };
+          }).catch(function () {
+            return { ok: false, alasan: "postingan tersimpan menunggu moderasi, tetapi kontak gagal disimpan: " + (res2.error.message || "ditolak") };
+          });
+      }
+      return { ok: true, kelurahanHilang: !!res.kelurahanHilang };
     });
   }).catch(function (e) {
     return { ok: false, alasan: (e && e.message) || "jaringan gagal" };
@@ -568,9 +661,11 @@ function simpanKeSupabase(kind, item, userId) {
 }
 
 // --- FORM ---------------------------------------------------------------------
-function isiPilihanNegara(select) {
+function isiPilihanNegara(select, sertakanXX) {
   if (!select) return;
-  select.innerHTML = NEGARA.map(function (n) {
+  select.innerHTML = NEGARA.filter(function (n) {
+    return sertakanXX || n.kode !== "XX";
+  }).map(function (n) {
     return "<option value=\"" + esc(n.kode) + "\">" + esc(n.nama) +
       " (" + esc(n.kode) + ")</option>";
   }).join("");
@@ -585,10 +680,14 @@ function batasiTujuan(form) {
 }
 
 function bacaForm(f, kind) {
+  if (!f.dataset.idPosting) {
+    f.dataset.idPosting = (kind === "offer" ? "P" : "K") + Date.now() +
+      Math.floor(Math.random() * 1000000);
+  }
   var kode = normalisasiNegara(f.negara.value);
   var kota = potong(f.kota.value.trim(), 60);
   var item = normalisasiItem({
-    id: (kind === "offer" ? "P" : "K") + Date.now() + Math.floor(Math.random() * 1000),
+    id: f.dataset.idPosting,
     negara: kode, kota: kota, simulasi: false,
     jenis: f.jenis.value, jumlah: Number(f.jumlah.value), satuan: "kg",
     untuk: kind === "need" ? f.untuk.value : "",
@@ -610,12 +709,20 @@ function bacaForm(f, kind) {
 async function kirimForm(ev, kind) {
   ev.preventDefault();
   var f = ev.target;
+  if (f.dataset.mengirim === "1") return;
+  f.dataset.mengirim = "1";
+  var tombol = f.querySelector("button[type=submit]");
+  if (tombol) tombol.disabled = true;
+  function lepas() {
+    delete f.dataset.mengirim;
+    if (tombol) tombol.disabled = false;
+  }
   if (typeof IjolAuth === "undefined") {
     ijolPesanInline(f, "Modul login belum termuat. Muat ulang halaman.", "error");
-    return;
+    lepas(); return;
   }
   var cekProfil = await IjolAuth.requireCompleteProfile();
-  if (!cekProfil.ok) { ijolPesanInline(f, cekProfil.alasan, "error"); return; }
+  if (!cekProfil.ok) { ijolPesanInline(f, cekProfil.alasan, "error"); lepas(); return; }
   var item = bacaForm(f, kind);
   if (kind === "need") {
     var cek = aturanTujuan(item.negara, item.jenis, item.untuk, false, item.catatan);
@@ -626,14 +733,16 @@ async function kirimForm(ev, kind) {
         labelKonfirmasi: "Tetap simpan",
         anchor: f
       });
-      if (tetap === null) return; // batal: tidak ada yang disimpan
+      if (tetap === null) { lepas(); return; } // batal: tidak ada yang disimpan
     }
   }
   simpanKeSupabase(kind, item, cekProfil.user.id).then(function (hasil) {
+    lepas();
     // Formulir hanya dikosongkan kalau simpan berhasil; kalau gagal,
     // isian tetap ada supaya bisa diperbaiki/dicoba lagi tanpa
     // mengetik ulang (termasuk kontaknya).
     if (hasil.ok) {
+      delete f.dataset.idPosting;
       f.reset();
       if (kind === "need") batasiTujuan(f);
       statusSinkron = "tersinkron"; renderAll();
@@ -656,8 +765,99 @@ function pindahTab(nama) {
   });
 }
 
+// --- NOTIFIKASI DALAM APLIKASI ---------------------------------------------
+var JUDUL_NOTIF = {
+  exchange_requested: "Ada yang berminat pada listingmu",
+  exchange_state: "Status pertukaranmu berubah"
+};
+function muatNotifikasi() {
+  var box = el("daftar-notifikasi");
+  if (!box) return Promise.resolve(false);
+  if (!uidSaya || !supabaseReady()) {
+    box.innerHTML = "<p class='catatan-form'>Login untuk melihat notifikasi pertukaranmu.</p>";
+    return Promise.resolve(false);
+  }
+  return supabaseClient.from("notifications")
+    .select("id,type,payload,read_at,created_at")
+    .eq("user_id", uidSaya)
+    .order("created_at", { ascending: false }).limit(50)
+    .then(function (res) {
+      if (res.error) {
+        box.innerHTML = "<p class='catatan-form'>Notifikasi belum bisa dimuat.</p>";
+        return false;
+      }
+      var rows = res.data || [];
+      var belum = rows.filter(function (r) { return !r.read_at; }).length;
+      var html = "<p><b>" + belum + " belum dibaca</b>" +
+        (belum ? " <button onclick=\"tandaiSemuaDibaca()\">Tandai semua dibaca</button>" : "") + "</p>";
+      html += rows.length ? "<ul>" + rows.map(function (r) {
+        var judul = JUDUL_NOTIF[r.type] || r.type;
+        var state = r.payload && r.payload.state ? " (" + esc(r.payload.state) + ")" : "";
+        return "<li>" + (r.read_at ? "" : "<b>") + esc(judul) + state +
+          (r.read_at ? "" : "</b>") + " — " + esc(String(r.created_at || "").slice(0, 16).replace("T", " ")) +
+          (r.read_at ? "" : " <button onclick=\"tandaiDibaca('" + esc(r.id) + "')\">Tandai dibaca</button>") +
+          "</li>";
+      }).join("") + "</ul>"
+        : "<p>Belum ada notifikasi.</p>";
+      box.innerHTML = html;
+      return true;
+    }).catch(function () { return false; });
+}
+function tandaiDibaca(id) {
+  if (!supabaseReady() || !idAman(String(id).replace(/-/g, ""))) return;
+  supabaseClient.from("notifications")
+    .update({ read_at: new Date().toISOString() }).eq("id", id)
+    .then(function () { muatNotifikasi(); });
+}
+function tandaiSemuaDibaca() {
+  if (!supabaseReady() || !uidSaya) return;
+  supabaseClient.from("notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("user_id", uidSaya).is("read_at", null)
+    .then(function () { muatNotifikasi(); });
+}
+
+// --- DAMPAK (actual / simulated / estimated DIPISAH) -------------------------
+function renderDampak() {
+  var box = el("dampak-ijol");
+  if (!box) return;
+  var simKg = offers.concat(needs).filter(function (x) { return x.simulasi; })
+    .reduce(function (a, x) { return a + (x.jumlah || 0); }, 0);
+  var potensiKg = offers.filter(function (x) {
+    return !x.simulasi && x.moderation_status === "approved" && statusAktif(x);
+  }).reduce(function (a, x) { return a + (x.jumlah || 0); }, 0);
+  box.innerHTML =
+    "<div class='jalan'><h4>Dampak nyata (actual)</h4>" +
+    "<p id='dampak-actual'>Memuat agregat pertukaran selesai yang dikonfirmasi kedua pihak…</p></div>" +
+    "<div class='jalan'><h4>Contoh simulasi (simulated)</h4><p>" + simKg +
+    " kg pada listing contoh Surabaya/Tokyo/Berlin. Ini contoh, bukan dampak nyata.</p></div>" +
+    "<div class='jalan'><h4>Potensi terestimasi (estimated)</h4><p>" + potensiKg +
+    " kg penawaran nyata aktif yang menunggu pasangan. Belum teralihkan sampai pertukaran selesai dikonfirmasi kedua pihak.</p></div>";
+  if (!supabaseReady()) return;
+  supabaseClient.from("impact_agregat").select("*").maybeSingle()
+    .then(function (res) {
+      var t = el("dampak-actual");
+      if (!t) return;
+      if (res.error || !res.data) {
+        t.textContent = "Agregat dampak nyata belum tersedia untuk publik; Ijol tidak mengarang angkanya. Listing yang baru dibuat tidak dihitung sebagai sampah terselamatkan.";
+        return;
+      }
+      t.textContent = res.data.total_kg + " kg material teralihkan dalam " +
+        res.data.total_pertukaran + " pertukaran selesai (dikonfirmasi kedua pihak).";
+    }).catch(function () {});
+}
+
+function segarkanSemua() {
+  muatSupabase().then(function () {
+    renderAll(); renderSatuPintu(); renderDampak(); muatNotifikasi();
+    if (typeof IjolExchange !== "undefined" && IjolExchange.refreshPanel) {
+      IjolExchange.refreshPanel();
+    }
+  });
+}
+
 document.addEventListener("DOMContentLoaded", function () {
-  isiPilihanNegara(el("negara-satu-pintu"));
+  isiPilihanNegara(el("negara-satu-pintu"), true);
   var fp = el("form-penawaran"), fk = el("form-kebutuhan");
   if (fp) { isiPilihanNegara(fp.negara); fp.addEventListener("submit", tambahPenawaran); }
   if (fk) {
@@ -675,5 +875,23 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   renderSatuPintu();
   renderAll();
-  muatSupabase().then(function () { renderAll(); renderSatuPintu(); });
+  renderDampak();
+  muatSupabase().then(function () {
+    renderAll(); renderSatuPintu(); renderDampak();
+  });
+  if (typeof IjolAuth !== "undefined") {
+    IjolAuth.getUser().then(function (u) {
+      uidSaya = u ? u.id : null;
+      renderAll(); renderSatuPintu(); muatNotifikasi();
+    }).catch(function () {});
+    IjolAuth.onAuthStateChange(function (event, session, user) {
+      uidSaya = user ? user.id : null;
+      renderAll(); renderSatuPintu(); muatNotifikasi();
+    });
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) segarkanSemua();
+  });
+  window.addEventListener("online", segarkanSemua);
+  window.addEventListener("focus", segarkanSemua);
 });

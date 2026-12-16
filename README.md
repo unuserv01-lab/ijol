@@ -1,12 +1,7 @@
 # Ijol — Global Waste Exchange
 
-> **Draf README pasca-mandat Trust / Identity / Governance (Phase 0–10).**
-> Dokumen ini adalah draf untuk repo `unuserv01-lab/ijol` dan **belum**
-> menggantikan README repo yang hidup. Fitur yang bergantung pada
-> konfigurasi live ditandai secara eksplisit di bawah — jangan
-> mempublikasikan draf ini sebagai deskripsi keadaan live sebelum
-> konfigurasi tersebut diverifikasi di deployment produksi.
-
+> **Live sejak 16 Desember 2026** (mandat Trust/Identity + Final Optimization 17 Des). Legal tetap draf menunggu tinjauan ahli hukum; email produk belum aktif.
+>
 **Live demo:** https://ijol.vercel.app/
 **Repo:** https://github.com/unuserv01-lab/ijol
 
@@ -19,7 +14,7 @@ sekaligus:
 
 1. orang terdekat (negara sama, area sama diprioritaskan) yang
    membutuhkannya,
-2. pengepul / kebutuhan daur ulang di negara yang sama, dengan contoh
+2. kebutuhan daur ulang nyata (bukan direktori pengepul) di negara yang sama, dengan contoh
    harga,
 3. ide upcycle untuk bahan yang sama dari mana pun di dunia, dengan
    tautan dukungan milik kreatornya sendiri.
@@ -319,3 +314,27 @@ Lisensi mengikuti file lisensi repo bila ada; draf ini tidak
 menetapkan lisensi baru. Kontribusi aturan negara sangat diterima:
 sertakan sumber resmi + tanggal cek, dan tandai yang belum
 terverifikasi sebagai belum terverifikasi.
+
+## English summary (for judges)
+
+**Waste is local. Ideas are global.** Ijol is a circular-economy
+platform built around one question: "I have this waste — what can it
+become?" One door shows three paths: a nearby person who needs the
+material (same country, same area first), a same-country recycling
+need, and upcycle ideas from anywhere in the world. Per-country
+destination guidance (sourced, dated, honest about what is unchecked)
+guards unsafe routes — e.g. EU catering waste never to animal feed.
+Exchange is local-only; the upcycle feed is global. No money flows
+through Ijol.
+
+Impact is reported in three separate blocks — actual (exchanges
+completed and confirmed by both parties), simulated (labelled sample
+listings), and estimated potential (active real offers awaiting a
+match). Listings alone never count as waste diverted.
+
+Differentiation: Farm Connect and Banksam Trashure each cover part of
+this space; Ijol combines local exchange + recycling needs + global
+upcycle inspiration + per-country destination rules in one door. Ijol
+does not claim to be first in the world, has no claimed pilot,
+partners, or regulatory compliance yet. AI assistance was used in
+development and is disclosed in the Devpost submission.

@@ -196,6 +196,10 @@ function aturanTujuan(kodeNegara, jenis, untuk, dagingIkan, catatan) {
       "Bahan organik tidak masuk jalur daur ulang pengepul — arahkan ke kompos/pakan sesuai aturan negara.");
   }
   if (untuk === "bahan-baku") {
+    if (dagingIkan || sisaDapur) {
+      return hasil(false, "dilarang",
+        "Bahan mengandung daging/ikan atau sisa dapur tidak diarahkan sebagai bahan baku umum — gunakan jalur kompos/pakan sesuai aturan negara.");
+    }
     if (jenis === "sisa-makanan") {
       return hasil(false, "dilarang",
         "Sisa makanan tidak diarahkan sebagai bahan baku umum — gunakan jalur kompos/pakan sesuai aturan negara.");

@@ -242,7 +242,7 @@
     return wajibLogin().then(function (user) {
       var c = clientAtauError();
       return c.from("posts")
-        .select("id,owner_id,is_simulation,moderation_status,status")
+        .select("id,owner_id,is_simulation,moderation_status,status,kind,jenis,untuk,negara,catatan,daging_ikan")
         .eq("id", String(postId)).maybeSingle()
         .then(function (res) {
           if (res.error) throw res.error;
@@ -261,6 +261,18 @@
           }
           if (post.owner_id === user.id) {
             throw new Error("Ini postinganmu sendiri — tidak perlu mengajukan minat ke diri sendiri.");
+          }
+          if (["ditawarkan", "dicocokkan"].indexOf(post.status) === -1) {
+            throw new Error("Postingan ini sudah tidak tersedia (status: " +
+              post.status + "), jadi minat tidak bisa diajukan.");
+          }
+          if (post.kind === "need" && typeof aturanTujuan === "function") {
+            var cekAturan = aturanTujuan(post.negara, post.jenis, post.untuk,
+              false, post.catatan || "");
+            if (!cekAturan.boleh) {
+              throw new Error("Kebutuhan ini terblokir panduan aturan Ijol: " +
+                cekAturan.alasan);
+            }
           }
           if (post.moderation_status !== "approved") {
             throw new Error("Postingan ini belum disetujui moderasi " +
