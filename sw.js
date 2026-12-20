@@ -1,5 +1,5 @@
 // Ijol service worker — cache app shell, never cache API calls.
-var CACHE_NAME = "ijol-v11-i18n-20261220";
+var CACHE_NAME = "ijol-v12-navfix-20261220";
 var APP_SHELL = [
   "/",
   "/index.html",
