@@ -1,5 +1,5 @@
 // Ijol service worker — cache app shell, never cache API calls.
-var CACHE_NAME = "ijol-v10-lang-tema-20261217";
+var CACHE_NAME = "ijol-v11-i18n-20261220";
 var APP_SHELL = [
   "/",
   "/index.html",
@@ -8,6 +8,7 @@ var APP_SHELL = [
   "/app.js",
   "/auth.js",
   "/exchange.js",
+  "/en.js",
   "/prefs.js",
   "/auth.css",
   "/legal/index.html",
@@ -17,6 +18,7 @@ var APP_SHELL = [
   "/legal/keselamatan.html",
   "/legal/sengketa.html",
   "/legal/legal.css",
+  "/legal/en.js",
   "/manifest.webmanifest",
   "/icon-192.png",
   "/icon-512.png",

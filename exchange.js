@@ -609,14 +609,15 @@
   }
 
   // --- render #exchange-panel --------------------------------------------------------------
-  function labelPost(row) {
+  function labelPostHtml(row) {
     var p = row._post;
-    if (!p) return "Postingan " + row.post_id;
-    var jenis = (typeof global.jenisNama === "function") ? global.jenisNama(p.jenis) : p.jenis;
-    var negara = (typeof global.namaNegara === "function") ? global.namaNegara(p.negara) : p.negara;
-    return (p.kind === "need" ? "Kebutuhan: " : "Penawaran: ") + jenis +
-      " — " + p.jumlah + " " + (p.satuan || "kg") + " • " + p.kota + ", " + negara +
-      (p.is_simulation ? " • SIMULASI" : "");
+    if (!p) return "<span>Postingan</span> " + esc(row.post_id);
+    var jenis = typeof global.jenisNama === "function" ? global.jenisNama(p.jenis) : p.jenis;
+    var negara = typeof global.namaNegara === "function" ? global.namaNegara(p.negara) : p.negara;
+    return (p.kind === "need" ? "Kebutuhan: " : "Penawaran: ") + "<span>" + esc(jenis) +
+      "</span> — " + esc(p.jumlah) + " <span>" + esc(p.satuan || "kg") +
+      "</span> • <span translate='no'>" + esc(p.kota) + "</span>, <span>" + esc(negara) +
+      "</span>" + (p.is_simulation ? " • <span>SIMULASI</span>" : "");
   }
 
   function formatJadwal(row) {
@@ -653,18 +654,18 @@
     var role = roleOf(row, userId);
     var peran = role === "owner" ? "Kamu pemilik postingan" : "Kamu pengaju";
     var html = "<div class='kartu ijol-exchange-kartu'>" +
-      "<h3>" + esc(labelPost(row)) + "</h3>" +
-      "<p>" + esc(peran) + " • Status: <b>" +
+      "<h3>" + labelPostHtml(row) + "</h3>" +
+      "<p><span>" + esc(peran) + "</span> • Status: <b>" +
       esc(STATE_LABEL[row.state] || row.state) + "</b></p>";
     if (row.state === "MODERATION_HOLD" && row.prev_state) {
-      html += "<p class='catatan-form'>Status sebelum ditahan: " +
-        esc(STATE_LABEL[row.prev_state] || row.prev_state) + ".</p>";
+      html += "<p class='catatan-form'>Status sebelum ditahan: <span>" +
+        esc(STATE_LABEL[row.prev_state] || row.prev_state) + "</span>.</p>";
     }
     var jadwal = formatJadwal(row);
-    if (jadwal) html += "<p>Jadwal: " + esc(jadwal) + "</p>";
-    html += "<p class='catatan-form'>Konfirmasi selesai: pengaju " +
-      (row.requester_completed_at ? "sudah" : "belum") + ", pemilik " +
-      (row.owner_completed_at ? "sudah" : "belum") + ".</p>";
+    if (jadwal) html += "<p>Jadwal: <time datetime='" + esc(row.schedule_at) + "'>" + esc(jadwal) + "</time></p>";
+    html += "<p class='catatan-form'>Konfirmasi selesai: pengaju <span>" +
+      (row.requester_completed_at ? "sudah" : "belum") + "</span>, pemilik <span>" +
+      (row.owner_completed_at ? "sudah" : "belum") + "</span>.</p>";
     if (row.state === "INTERESTED" && role === "owner") {
       html += "<p class='catatan-form'>Kontak postinganmu belum dibagikan. " +
         "Pengaju baru bisa membacanya setelah kamu menerima permintaan ini.</p>";
@@ -762,13 +763,13 @@
           return;
         }
         wadah.innerHTML = "<p><b>Kontak pemilik</b> (hanya peserta pertukaran " +
-          "yang permintaannya diterima yang bisa membaca):</p><p>" +
+          "yang permintaannya diterima yang bisa membaca):</p><p><span>" +
           esc(CONTACT_TYPE_LABEL[kontak.contact_type] || kontak.contact_type) +
-          ": " + esc(kontak.contact_text) + "</p>" +
+          "</span>: <span translate='no'>" + esc(kontak.contact_text) + "</span></p>" +
           "<p class='catatan-form'>Kontak pengaju tidak disimpan Ijol — " +
           "pengaju menghubungi pemilik lewat kontak ini.</p>";
       }).catch(function (err) {
-        wadah.innerHTML = "<p class='aturan'>Gagal memuat kontak: " +
+        wadah.innerHTML = "<p class='aturan'><span>Gagal memuat kontak:</span> " +
           esc(err.message || String(err)) + "</p>";
       });
     });

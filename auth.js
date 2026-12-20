@@ -118,7 +118,7 @@
   function namaTampil(user, profile) {
     if (profile && profile.display_name) return profile.display_name;
     var meta = (user && user.user_metadata) || {};
-    return meta.full_name || meta.name || (user && user.email) || "Pengguna Ijol";
+    return meta.full_name || meta.name || (user && user.email) || "Ijol";
   }
 
   // Lengkap menurut gerbang DB (posts/exchange insert): akun active,
@@ -621,9 +621,9 @@
     }
     var terverifikasi = isVerifiedEmail(user);
     html += "<div class='ijol-auth-baris'>" +
-      "<span class='ijol-auth-status'>Masuk sebagai <b>" + esc(namaTampil(user, currentProfile)) +
-      "</b> (" + esc(user.email || "") + ") — " +
-      (terverifikasi ? "email terverifikasi" : "<b>email belum terverifikasi</b>") + "</span>" +
+      "<span class='ijol-auth-status'>Masuk sebagai <b translate='no'>" + esc(namaTampil(user, currentProfile)) +
+      "</b> (<span translate='no'>" + esc(user.email || "") + "</span>) — " +
+      (terverifikasi ? "<span>email terverifikasi</span>" : "<b>email belum terverifikasi</b>") + "</span>" +
       "<button type='button' id='ijol-btn-profil'>Profil</button>" +
       "<button type='button' id='ijol-btn-ekspor'>Ekspor data saya</button>" +
       "<button type='button' id='ijol-btn-hapus-akun' class='ijol-tombol-bahaya'>Minta hapus akun</button>" +

@@ -218,6 +218,10 @@ function gabungData(dbOffers, dbNeeds) {
 gabungData([], []);
 
 function countryOf(x) { return normalisasiNegara((x && (x.negara || x.region)) || ""); }
+// Only translate display labels. Matching and storage use the original data.
+function ui(text) {
+  return typeof window !== "undefined" && window.ijolT ? window.ijolT(text) : text;
+}
 function jenisNama(id) {
   var j = JENIS_SAMPAH.filter(function (x) { return x.id === id; })[0];
   return j ? j.nama : id;
@@ -300,12 +304,12 @@ function layakPasangan(offer, need) {
 function alasanCocok(a, b, jumlahCukup) {
   var r = [];
   var t = tingkatWilayah(a, b);
-  if (t >= 4) r.push("Kelurahan sama");
-  else if (t >= 3) r.push("Kecamatan sama");
-  else if (t >= 2) r.push("Kota sama");
-  else r.push("Negara sama");
-  r.push("Bahan sesuai");
-  if (jumlahCukup) r.push("Jumlah cukup");
+  if (t >= 4) r.push(ui("Kelurahan sama"));
+  else if (t >= 3) r.push(ui("Kecamatan sama"));
+  else if (t >= 2) r.push(ui("Kota sama"));
+  else r.push(ui("Negara sama"));
+  r.push(ui("Bahan sesuai"));
+  if (jumlahCukup) r.push(ui("Jumlah cukup"));
   return r.join(" · ");
 }
 function matchForNeed(need) {
@@ -357,96 +361,96 @@ function advanceNeed(id) {
 function el(id) { return document.getElementById(id); }
 
 function labelWilayah(item) {
-  var kota = item.kota || namaNegara(item.negara);
-  return kota + ", " + namaNegara(item.negara) +
-    (item.simulasi ? " • SIMULASI" :
-    item.moderation_status !== "approved" ? " • NYATA • BELUM TAMPIL PUBLIK (moderasi)" : " • NYATA");
+  var kota = item.kota || ui(namaNegara(item.negara));
+  return kota + ", " + ui(namaNegara(item.negara)) +
+    (item.simulasi ? " • " + ui("SIMULASI") :
+    item.moderation_status !== "approved" ? " • " + ui("NYATA • BELUM TAMPIL PUBLIK (moderasi)") : " • " + ui("NYATA"));
 }
 function tombolStatus(item, fn) {
   if (!item.simulasi || !idAman(item.id)) return "";
-  return " <button onclick=\"" + fn + "('" + esc(item.id) + "')\">Lanjut status</button>" +
-    " <span class='catatan-form'>(status hanya tersimpan di perangkat ini)</span>";
+  return " <button onclick=\"" + fn + "('" + esc(item.id) + "')\">" + ui("Lanjut status") + "</button>" +
+    " <span class='catatan-form'>" + ui("(status hanya tersimpan di perangkat ini)") + "</span>";
 }
 
 function tombolMinat(item) {
-  if (uidSaya && item.owner_id === uidSaya) return " <span class='catatan-form'>Postinganmu</span>";
+  if (uidSaya && item.owner_id === uidSaya) return " <span class='catatan-form'>" + ui("Postinganmu") + "</span>";
   if (item.simulasi || item.moderation_status !== "approved" || !idAman(item.id)) return "";
   if (!statusAktif(item)) return "";
   if (item.kind === "need" && !keputusanKelayakan(countryOf(item), item.jenis,
       item.untuk, false, item.catatan, "").boleh) return "";
-  return " <button onclick=\"IjolExchange.requestExchangePrompt('" + esc(item.id) + "','" + esc(item.owner_id || "") + "')\">Ajukan minat</button>" +
-    " <button onclick=\"IjolExchange.reportPostPrompt('" + esc(item.id) + "')\">Laporkan</button>";
+  return " <button onclick=\"IjolExchange.requestExchangePrompt('" + esc(item.id) + "','" + esc(item.owner_id || "") + "')\">" + ui("Ajukan minat") + "</button>" +
+    " <button onclick=\"IjolExchange.reportPostPrompt('" + esc(item.id) + "')\">" + ui("Laporkan") + "</button>";
 }
 function offerCard(o) {
   var matches = matchForOffer(o);
   var matchHtml = matches.length
-    ? "<p class='cocok'>Cocok dengan (negara sama, area sama diprioritaskan): " +
+    ? "<p class='cocok'>" + ui("Cocok dengan (negara sama, area sama diprioritaskan):") + " " +
       matches.map(function (m) {
-        return "Kebutuhan " + esc(jenisNama(m.need.jenis)) + " (" + esc(labelWilayah(m.need)) + " • " +
+        return ui("Kebutuhan ") + esc(ui(jenisNama(m.need.jenis))) + " (" + esc(labelWilayah(m.need)) + " • " +
           esc(m.need.kelurahan) + " — " + esc(m.alasan) + ")";
       }).join(" | ") + "</p>"
-    : "<p class='pertama'>Belum ada kebutuhan aktif yang cocok di negaramu. Bagikan Ijol ke tetanggamu!</p>";
+    : "<p class='pertama'>" + ui("Belum ada kebutuhan aktif yang cocok di negaramu. Bagikan Ijol ke tetanggamu!") + "</p>";
   var dagingHtml = o.dagingIkan
-    ? "<p class='aturan'>Mengandung daging/ikan — panduan Ijol: tidak pernah ke pakan ternak.</p>" : "";
+    ? "<p class='aturan'>" + ui("Mengandung daging/ikan — panduan Ijol: tidak pernah ke pakan ternak.") + "</p>" : "";
   var hp = hargaPengepul(o.negara, o.jenis);
   var harga = hp.harga !== undefined
-    ? "<p class='harga'>Harga pengepul (contoh): " + esc(hp.mataUang) +
-      hp.harga.toLocaleString("id-ID") + "/kg</p>"
-    : "<p class='harga'>Harga menyesuaikan pengepul setempat.</p>";
-  return "<div class='kartu'><h3>" + esc(jenisNama(o.jenis)) + " — " + esc(o.jumlah) +
-    " " + esc(o.satuan) + "</h3><p>" + esc(labelWilayah(o)) + " • " + esc(o.kelurahan) +
-    " • " + esc(o.jadwal) + "</p><p>" + esc(o.catatan) + "</p>" + dagingHtml + harga + matchHtml +
-    "<p>Status: <b>" + esc(STATUS_LABEL[o.status]) + "</b>" + tombolStatus(o, "advanceOffer") + tombolMinat(o) + "</p></div>";
+    ? "<p class='harga'>" + ui("Harga pengepul (contoh):") + " " + esc(hp.mataUang) +
+      hp.harga.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "id-ID") + "/kg</p>"
+    : "<p class='harga'>" + ui("Harga menyesuaikan pengepul setempat.") + "</p>";
+  return "<div class='kartu'><h3>" + esc(ui(jenisNama(o.jenis))) + " — " + esc(o.jumlah) +
+    " " + esc(ui(o.satuan)) + "</h3><p>" + esc(labelWilayah(o)) + " • " + esc(o.kelurahan) +
+    " • " + esc(o.simulasi ? ui(o.jadwal) : o.jadwal) + "</p><p>" + esc(o.simulasi ? ui(o.catatan) : o.catatan) + "</p>" + dagingHtml + harga + matchHtml +
+    "<p>Status: <b>" + esc(ui(STATUS_LABEL[o.status])) + "</b>" + tombolStatus(o, "advanceOffer") + tombolMinat(o) + "</p></div>";
 }
 
 function needCard(n) {
   var matches = matchForNeed(n);
   var matchHtml = matches.length
-    ? "<p class='cocok'>Cocok dengan (negara sama, area sama diprioritaskan): " +
+    ? "<p class='cocok'>" + ui("Cocok dengan (negara sama, area sama diprioritaskan):") + " " +
       matches.map(function (m) {
-        return esc(m.offer.jumlah) + " " + esc(m.offer.satuan) + " di " +
+        return esc(m.offer.jumlah) + " " + esc(ui(m.offer.satuan)) + " " + ui("di") + " " +
           esc(labelWilayah(m.offer)) + " • " + esc(m.offer.kelurahan) +
-          " (skor " + m.skor + ")";
+          " " + ui("(skor") + " " + m.skor + ")";
       }).join(" | ") + "</p>"
-    : "<p class='pertama'>Belum ada penawaran aktif yang cocok di negaramu. Bagikan Ijol ke tetanggamu!</p>";
+    : "<p class='pertama'>" + ui("Belum ada penawaran aktif yang cocok di negaramu. Bagikan Ijol ke tetanggamu!") + "</p>";
   var blokirHtml = "";
   if (n.untuk) {
     var cek = aturanTujuan(countryOf(n), n.jenis, n.untuk, false, n.catatan);
     if (!cek.boleh) {
-      blokirHtml = "<p class='aturan'>Terblokir panduan aturan (" + esc(cek.tingkat) + "): " +
-        esc(cek.alasan) + " Sumber: " + esc(cek.sumber) + "; dicek " + esc(cek.tanggalCek) +
-        ". Bukan nasihat hukum.</p>";
+      blokirHtml = "<p class='aturan'>" + ui("Terblokir panduan aturan (") + esc(ui(cek.tingkat)) + "): " +
+        esc(ui(cek.alasan)) + " " + ui("Sumber:") + " " + esc(ui(cek.sumber)) + ui("; dicek") + " " + esc(ui(cek.tanggalCek)) +
+        ui(". Bukan nasihat hukum.") + "</p>";
     } else if (cek.tingkat === "bersyarat") {
-      blokirHtml = "<p class='aturan'>Bersyarat: " + esc(cek.alasan) + "</p>";
+      blokirHtml = "<p class='aturan'>" + ui("Bersyarat:") + " " + esc(ui(cek.alasan)) + "</p>";
     }
   }
-  return "<div class='kartu'><h3>Butuh: " + esc(jenisNama(n.jenis)) + " — " +
-    esc(n.jumlah) + " " + esc(n.satuan) + "</h3><p>Untuk: " +
-    esc(TUJUAN_LABEL[n.untuk] || n.untuk) + " • " + esc(labelWilayah(n)) + " • " +
-    esc(n.kelurahan) + "</p><p>" + esc(n.catatan) + "</p>" +
-    blokirHtml + matchHtml + "<p>Status: <b>" + esc(STATUS_LABEL[n.status]) + "</b>" +
+  return "<div class='kartu'><h3>" + ui("Butuh:") + " " + esc(ui(jenisNama(n.jenis))) + " — " +
+    esc(n.jumlah) + " " + esc(ui(n.satuan)) + "</h3><p>" + ui("Untuk:") + " " +
+    esc(ui(TUJUAN_LABEL[n.untuk] || n.untuk)) + " • " + esc(labelWilayah(n)) + " • " +
+    esc(n.kelurahan) + "</p><p>" + esc(n.simulasi ? ui(n.catatan) : n.catatan) + "</p>" +
+    blokirHtml + matchHtml + "<p>Status: <b>" + esc(ui(STATUS_LABEL[n.status])) + "</b>" +
     tombolStatus(n, "advanceNeed") + tombolMinat(n) + "</p></div>";
 }
 
 function dukungHtml(u) {
-  var kreator = esc(u.kreator || "Kreator Ijol (contoh)");
+  var kreator = esc(ui(u.kreator || "Kreator Ijol (contoh)"));
   var link = linkAman(u.dukung);
   if (!link) {
-    return "<p>Kreator: " + kreator + "</p>" +
-      "<p><span class='catatan-dukung'>Link dukungan kreator belum tersedia untuk contoh ini — kreator mengisi link Saweria / Ko-fi / PayPal miliknya sendiri; uang tidak lewat Ijol.</span></p>";
+    return "<p>" + ui("Kreator:") + " " + kreator + "</p>" +
+      "<p><span class='catatan-dukung'>" + ui("Link dukungan kreator belum tersedia untuk contoh ini — kreator mengisi link Saweria / Ko-fi / PayPal miliknya sendiri; uang tidak lewat Ijol.") + "</span></p>";
   }
-  return "<p>Kreator: " + kreator + "</p>" +
-    "<p><a class='tombol-dukung' href=\"" + esc(link) + "\" target='_blank' rel='noopener noreferrer'>Dukung kreator</a></p>";
+  return "<p>" + ui("Kreator:") + " " + kreator + "</p>" +
+    "<p><a class='tombol-dukung' href=\"" + esc(link) + "\" target='_blank' rel='noopener noreferrer'>" + ui("Dukung kreator") + "</a></p>";
 }
 
 function upcycleCard(u) {
   var img = u.gambar ? "<img class='upcycle-img' src=\"" + esc(u.gambar) +
-    "\" alt=\"" + esc(u.nama) + "\" loading='lazy' width='800' height='600'>" : "";
-  return "<div class='kartu kartu-upcycle'>" + img + "<h3>" + esc(u.nama) + "</h3><p>Dari: " +
-    esc(jenisNama(u.dari)) + " • " + esc(u.waktu) + " • " + esc(u.kesulitan) +
-    "</p><p>Bahan: " + esc((u.bahan || []).join(", ")) + "</p><ol>" +
-    (u.langkah || []).map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") +
-    "</ol><p>Hasil: " + esc(u.hasil) + "</p>" + dukungHtml(u) + "</div>";
+    "\" alt=\"" + esc(ui(u.nama)) + "\" loading='lazy' width='800' height='600'>" : "";
+  return "<div class='kartu kartu-upcycle'>" + img + "<h3>" + esc(ui(u.nama)) + "</h3><p>" + ui("Dari:") + " " +
+    esc(ui(jenisNama(u.dari))) + " • " + esc(ui(u.waktu)) + " • " + esc(ui(u.kesulitan)) +
+    "</p><p>" + ui("Bahan:") + " " + esc(ui((u.bahan || []).join(", "))) + "</p><ol>" +
+    (u.langkah || []).map(function (s) { return "<li>" + esc(ui(s)) + "</li>"; }).join("") +
+    "</ol><p>" + ui("Hasil:") + " " + esc(ui(u.hasil)) + "</p>" + dukungHtml(u) + "</div>";
 }
 
 function renderAll() {
@@ -454,11 +458,11 @@ function renderAll() {
   var fn = needs.filter(cocokWilayah);
   if (el("daftar-penawaran")) {
     el("daftar-penawaran").innerHTML = fo.map(offerCard).join("") ||
-      "<p class='pertama'>Belum ada penawaran di wilayah ini — jadilah yang pertama lewat tab Pasang Iklan!</p>";
+      "<p class='pertama'>" + ui("Belum ada penawaran di wilayah ini — jadilah yang pertama lewat tab Pasang Iklan!") + "</p>";
   }
   if (el("daftar-kebutuhan")) {
     el("daftar-kebutuhan").innerHTML = fn.map(needCard).join("") ||
-      "<p class='pertama'>Belum ada kebutuhan di wilayah ini — jadilah yang pertama lewat tab Pasang Iklan!</p>";
+      "<p class='pertama'>" + ui("Belum ada kebutuhan di wilayah ini — jadilah yang pertama lewat tab Pasang Iklan!") + "</p>";
   }
   if (el("daftar-upcycle")) {
     el("daftar-upcycle").innerHTML = UPCYCLE_PROJECTS.map(upcycleCard).join("");
@@ -466,17 +470,17 @@ function renderAll() {
   if (el("hitung")) {
     var nyataO = fo.filter(function (x) { return !x.simulasi; }).length;
     var nyataN = fn.filter(function (x) { return !x.simulasi; }).length;
-    el("hitung").textContent = nyataO + " penawaran nyata • " + nyataN +
-      " kebutuhan nyata • " + (fo.length - nyataO + fn.length - nyataN) +
-      " contoh simulasi • " + UPCYCLE_PROJECTS.length +
-      " proyek upcycle • tukar sampah lokal, ide upcycle global • data: " +
-      (statusSinkron === "tersinkron" ? "tersinkron database bersama" :
-       statusSinkron === "gagal" ? "database gagal dijangkau, menampilkan lokal + contoh" :
-       "lokal + contoh");
+    el("hitung").textContent = nyataO + " " + ui("penawaran nyata") + " • " + nyataN +
+      " " + ui("kebutuhan nyata") + " • " + (fo.length - nyataO + fn.length - nyataN) +
+      " " + ui("contoh simulasi") + " • " + UPCYCLE_PROJECTS.length +
+      " " + ui("proyek upcycle • tukar sampah lokal, ide upcycle global • data:") + " " +
+      (statusSinkron === "tersinkron" ? ui("tersinkron database bersama") :
+       statusSinkron === "gagal" ? ui("database gagal dijangkau, menampilkan lokal + contoh") :
+       ui("lokal + contoh"));
   }
   if (el("catatan-wilayah")) {
     el("catatan-wilayah").textContent =
-      "Surabaya, Tokyo, Berlin adalah contoh berlabel SIMULASI. Postingan nyata berlabel NYATA dan tidak menghapus contoh. Tukar sampah hanya lokal (negara sama, area sama diprioritaskan); feed upcycle global. Panduan aturan: Indonesia sisa dapur ke pakan bersyarat dan belum diverifikasi (jangan ke babi, risiko ASF); Uni Eropa sisa dapur/katering dilarang ke pakan (Pasal 11); Jepang dan negara lain belum dicek, default kompos. Bukan nasihat hukum, tanpa klaim kepatuhan regulasi atau kemitraan.";
+      ui("Surabaya, Tokyo, Berlin adalah contoh berlabel SIMULASI. Postingan nyata berlabel NYATA dan tidak menghapus contoh. Tukar sampah hanya lokal (negara sama, area sama diprioritaskan); feed upcycle global. Panduan aturan: Indonesia sisa dapur ke pakan bersyarat dan belum diverifikasi (jangan ke babi, risiko ASF); Uni Eropa sisa dapur/katering dilarang ke pakan (Pasal 11); Jepang dan negara lain belum dicek, default kompos. Bukan nasihat hukum, tanpa klaim kepatuhan regulasi atau kemitraan.");
   }
 }
 
@@ -492,10 +496,10 @@ function pilihJenisSatuPintu(jenis) {
 
 function kartuAturanHtml(kode) {
   var k = kartuAturan(kode);
-  return "<div class='jalan kartu-aturan'><h4>Kartu aturan — " + esc(k.negara) +
-    " (" + esc(k.tingkat) + ")</h4><p><b>" + esc(k.judul) + "</b></p><p>" +
-    esc(k.isi) + "</p><p class='catatan-form'>Sumber: " + esc(k.sumber) +
-    " • Terakhir dicek: " + esc(k.tanggalCek) + " • " + esc(k.catatan) + "</p></div>";
+  return "<div class='jalan kartu-aturan'><h4>" + ui("Kartu aturan —") + " " + esc(ui(k.negara)) +
+    " (" + esc(ui(k.tingkat)) + ")</h4><p><b>" + esc(ui(k.judul)) + "</b></p><p>" +
+    esc(ui(k.isi)) + "</p><p class='catatan-form'>" + ui("Sumber:") + " " + esc(ui(k.sumber)) +
+    " • " + ui("Terakhir dicek:") + " " + esc(ui(k.tanggalCek)) + " • " + esc(ui(k.catatan)) + "</p></div>";
 }
 
 function renderSatuPintu() {
@@ -505,11 +509,11 @@ function renderSatuPintu() {
   var kode = sel ? normalisasiNegara(sel.value) : "ID";
   if (!jenisSatuPintu) {
     out.innerHTML = kartuAturanHtml(kode) +
-      "<p>Pilih jenis sampah di atas — tiga jalan akan muncul di sini.</p>";
+      "<p>" + ui("Pilih jenis sampah di atas — tiga jalan akan muncul di sini.") + "</p>";
     return;
   }
-  var html = "<h3>" + esc(jenisNama(jenisSatuPintu)) + " di " +
-    esc(namaNegara(kode)) + " — tiga jalan:</h3>" + kartuAturanHtml(kode);
+  var html = "<h3>" + esc(ui(jenisNama(jenisSatuPintu))) + " " + ui("di") + " " +
+    esc(ui(namaNegara(kode))) + " " + ui("— tiga jalan:") + "</h3>" + kartuAturanHtml(kode);
 
   // Jalan 1: orang yang butuh di negara sama, aktif, lolos aturan, urut skor.
   var cocok = kode === "XX" ? [] : needs.filter(function (n) {
@@ -517,21 +521,21 @@ function renderSatuPintu() {
       countryOf(n) === kode && !(uidSaya && n.owner_id === uidSaya) &&
       keputusanKelayakan(kode, jenisSatuPintu, n.untuk, false, n.catatan, "").boleh;
   }).slice(0, 3).map(function (n) { return { need: n }; });
-  html += "<div class='jalan'><h4>1. Orang yang butuh (negara sama)</h4>";
+  html += "<div class='jalan'><h4>" + ui("1. Orang yang butuh (negara sama)") + "</h4>";
   if (cocok.length) {
     html += "<ul>" + cocok.map(function (m) {
       var n = m.need;
-      return "<li>Kebutuhan — butuh untuk " +
-        esc(TUJUAN_LABEL[n.untuk] || n.untuk) + " (" + esc(labelWilayah(n)) +
+      return "<li>" + ui("Kebutuhan — butuh untuk") + " " +
+        esc(ui(TUJUAN_LABEL[n.untuk] || n.untuk)) + " (" + esc(labelWilayah(n)) +
         (n.kelurahan ? " • " + esc(n.kelurahan) : "") + ", " + esc(n.jumlah) +
-        " " + esc(n.satuan) + ")" + tombolMinat(n) +
-        " <button onclick=\"pindahTab('kebutuhan')\">Lihat kebutuhan</button></li>";
+        " " + esc(ui(n.satuan)) + ")" + tombolMinat(n) +
+        " <button onclick=\"pindahTab('kebutuhan')\">" + ui("Lihat kebutuhan") + "</button></li>";
     }).join("") + "</ul>";
   } else {
     html += kode === "XX"
-      ? "<p class='pertama'>Negara belum terdaftar di Ijol — pencocokan lokal belum bisa dilakukan untuk negara ini.</p>"
-      : "<p class='pertama'>Belum ada kebutuhan nyata yang cocok dan lolos panduan aturan di negara ini.</p>" +
-        "<p><button onclick=\"pasangPenawaranSatuPintu()\">Pasang penawaran bahan ini</button></p>";
+      ? "<p class='pertama'>" + ui("Negara belum terdaftar di Ijol — pencocokan lokal belum bisa dilakukan untuk negara ini.") + "</p>"
+      : "<p class='pertama'>" + ui("Belum ada kebutuhan nyata yang cocok dan lolos panduan aturan di negara ini.") + "</p>" +
+        "<p><button onclick=\"pasangPenawaranSatuPintu()\">" + ui("Pasang penawaran bahan ini") + "</button></p>";
   }
   // Contoh terblokir yang relevan ditampilkan beserta alasannya.
   var terblokir = needs.filter(function (n) {
@@ -540,9 +544,9 @@ function renderSatuPintu() {
   }).slice(0, 2);
   terblokir.forEach(function (n) {
     var cek = aturanTujuan(kode, jenisSatuPintu, n.untuk, false, n.catatan);
-    html += "<p class='aturan'>Contoh terblokir (" +
-      esc(labelWilayah(n)) + ") minta " + esc(TUJUAN_LABEL[n.untuk] || n.untuk) +
-      " — " + esc(cek.alasan) + "</p>";
+    html += "<p class='aturan'>" + ui("Contoh terblokir (") +
+      esc(labelWilayah(n)) + ui(") minta") + " " + esc(ui(TUJUAN_LABEL[n.untuk] || n.untuk)) +
+      " — " + esc(ui(cek.alasan)) + "</p>";
   });
   html += "</div>";
 
@@ -555,13 +559,13 @@ function renderSatuPintu() {
       (n.untuk === "daur-ulang" || n.untuk === "bahan-baku") &&
       keputusanKelayakan(kode, jenisSatuPintu, n.untuk, false, n.catatan, "").boleh;
   }).slice(0, 2);
-  html += "<div class='jalan'><h4>2. Daur ulang senegara (kebutuhan nyata, bukan direktori pengepul)</h4>";
+  html += "<div class='jalan'><h4>" + ui("2. Daur ulang senegara (kebutuhan nyata, bukan direktori pengepul)") + "</h4>";
   html += hp.harga !== undefined
-    ? "<p>Harga pengepul (contoh): " + esc(hp.mataUang) + hp.harga.toLocaleString("id-ID") + "/kg</p>"
-    : "<p>Harga menyesuaikan pengepul setempat.</p>";
+    ? "<p>" + ui("Harga pengepul (contoh):") + " " + esc(hp.mataUang) + hp.harga.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "id-ID") + "/kg</p>"
+    : "<p>" + ui("Harga menyesuaikan pengepul setempat.") + "</p>";
   if (pengepul.length) {
     html += "<ul>" + pengepul.map(function (n) {
-      return "<li>Kebutuhan daur ulang (" + esc(labelWilayah(n)) +
+      return "<li>" + ui("Kebutuhan daur ulang (") + esc(labelWilayah(n)) +
         (n.kelurahan ? " • " + esc(n.kelurahan) : "") + ")" + tombolMinat(n) + "</li>";
     }).join("") + "</ul>";
   }
@@ -569,13 +573,13 @@ function renderSatuPintu() {
 
   // Jalan 3: ide upcycle global.
   var ide = UPCYCLE_PROJECTS.filter(function (u) { return u.dari === jenisSatuPintu; });
-  html += "<div class='jalan'><h4>3. Ide upcycle untuk bahan ini (global)</h4>";
+  html += "<div class='jalan'><h4>" + ui("3. Ide upcycle untuk bahan ini (global)") + "</h4>";
   if (ide.length) {
     html += ide.slice(0, 3).map(upcycleCard).join("");
-    if (ide.length > 3) html += "<p>+" + (ide.length - 3) + " ide lagi.</p>";
-    html += "<p><button onclick=\"pindahTab('upcycle')\">Jelajahi ide upcycle</button></p>";
+    if (ide.length > 3) html += "<p>+" + (ide.length - 3) + " " + ui("ide lagi.") + "</p>";
+    html += "<p><button onclick=\"pindahTab('upcycle')\">" + ui("Jelajahi ide upcycle") + "</button></p>";
   } else {
-    html += "<p>Belum ada ide upcycle untuk bahan ini — jadilah kreator pertamanya!</p>";
+    html += "<p>" + ui("Belum ada ide upcycle untuk bahan ini — jadilah kreator pertamanya!") + "</p>";
   }
   html += "</div>";
   out.innerHTML = html;
@@ -853,12 +857,12 @@ function muatNotifikasi() {
       }
       var rows = res.data || [];
       var belum = rows.filter(function (r) { return !r.read_at; }).length;
-      var html = "<p><b>" + belum + " belum dibaca</b>" +
+      var html = "<p><b>" + belum + " <span>belum dibaca</span></b>" +
         (belum ? " <button onclick=\"tandaiSemuaDibaca()\">Tandai semua dibaca</button>" : "") + "</p>";
       html += rows.length ? "<ul>" + rows.map(function (r) {
         var judul = JUDUL_NOTIF[r.type] || r.type;
         var state = r.payload && r.payload.state ? " (" + esc(r.payload.state) + ")" : "";
-        return "<li>" + (r.read_at ? "" : "<b>") + esc(judul) + state +
+        return "<li>" + (r.read_at ? "" : "<b>") + "<span>" + esc(judul) + "</span>" + state +
           (r.read_at ? "" : "</b>") + " — " + esc(String(r.created_at || "").slice(0, 16).replace("T", " ")) +
           (r.read_at ? "" : " <button onclick=\"tandaiDibaca('" + esc(r.id) + "')\">Tandai dibaca</button>") +
           "</li>";
@@ -904,13 +908,13 @@ function renderDampak() {
   box.innerHTML =
     "<div class='jalan'><h4>Dampak nyata (actual)</h4>" +
     "<p id='dampak-actual'>Memuat agregat pertukaran selesai yang dikonfirmasi kedua pihak…</p></div>" +
-    "<div class='jalan'><h4>Contoh simulasi (simulated)</h4><p>Material contoh tersedia: " +
-    simTersediaKg + " kg. Kebutuhan contoh periodik: " + simButuhHari +
-    " kg/hari dan " + simButuhMinggu + " kg/minggu (dihitung terpisah, " +
+    "<div class='jalan'><h4>Contoh simulasi (simulated)</h4><p>Material contoh tersedia: <span>" +
+    simTersediaKg + "</span> kg. Kebutuhan contoh periodik: <span>" + simButuhHari +
+    "</span> kg/hari dan <span>" + simButuhMinggu + "</span> kg/minggu (dihitung terpisah, " +
     "tidak dijumlahkan dengan kg sekali jalan). Ini contoh " +
     "Surabaya/Tokyo/Berlin, bukan dampak nyata.</p></div>" +
-    "<div class='jalan'><h4>Potensi terestimasi (estimated)</h4><p>" + potensiKg +
-    " kg penawaran nyata aktif yang menunggu pasangan. Belum teralihkan sampai pertukaran selesai dikonfirmasi kedua pihak.</p></div>";
+    "<div class='jalan'><h4>Potensi terestimasi (estimated)</h4><p><span>" + potensiKg +
+    "</span> kg penawaran nyata aktif yang menunggu pasangan. Belum teralihkan sampai pertukaran selesai dikonfirmasi kedua pihak.</p></div>";
   if (!supabaseReady()) return;
   supabaseClient.from("impact_agregat").select("*").maybeSingle()
     .then(function (res) {
@@ -920,8 +924,8 @@ function renderDampak() {
         t.textContent = "Agregat dampak nyata belum tersedia untuk publik; Ijol tidak mengarang angkanya. Listing yang baru dibuat tidak dihitung sebagai sampah terselamatkan.";
         return;
       }
-      t.textContent = res.data.total_kg + " kg material teralihkan dalam " +
-        res.data.total_pertukaran + " pertukaran selesai (dikonfirmasi kedua pihak).";
+      t.innerHTML = "<span>" + esc(res.data.total_kg) + "</span> kg material teralihkan dalam <span>" +
+        esc(res.data.total_pertukaran) + "</span> pertukaran selesai (dikonfirmasi kedua pihak).";
     }).catch(function () {});
 }
 
