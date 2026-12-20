@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#04120c"/>
+  <rect x="24" y="24" width="1152" height="582" fill="none" stroke="#22d3ee" stroke-width="3"/>
+  <rect x="36" y="36" width="1128" height="558" fill="none" stroke="#c9a45c" stroke-width="1.5"/>
+  <text x="70" y="105" font-family="Georgia, serif" font-size="34" letter-spacing="8" fill="#f5f8f6">RIVALISME</text>
+  <text x="70" y="235" font-family="Arial, Helvetica, sans-serif" font-size="120" font-weight="bold" fill="#ffffff">IJOL</text>
+  <rect x="74" y="258" width="230" height="8" fill="#6ee7a0"/>
+  <text x="70" y="325" font-family="Arial, Helvetica, sans-serif" font-size="40" font-weight="bold" fill="#6ee7a0">Waste is local. Ideas are global.</text>
+  <text x="70" y="385" font-family="Arial, Helvetica, sans-serif" font-size="27" fill="#d7e5dc">One door: a nearby person, a collector,</text>
+  <text x="70" y="425" font-family="Arial, Helvetica, sans-serif" font-size="27" fill="#d7e5dc">or an upcycle idea from anywhere.</text>
+  <rect x="70" y="465" width="470" height="72" rx="16" fill="#0c3a24" stroke="#6ee7a0" stroke-width="2"/>
+  <text x="95" y="512" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="bold" fill="#ffffff">20 upcycle projects • LIVE PWA</text>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <rect x="620" y="150" width="500" height="360" rx="24" fill="#06140f" stroke="#6ee7a0" stroke-width="2"/>
+    <text x="655" y="205" font-size="30" font-weight="bold" fill="#ffffff">HOW IJOL WORKS</text>
+    <text x="655" y="265" font-size="27" fill="#6ee7a0">1  POST</text>
+    <text x="655" y="300" font-size="22" fill="#b9c9bf">“I have this waste” — pick the type</text>
+    <text x="655" y="350" font-size="27" fill="#6ee7a0">2  MATCH  • LIVE</text>
+    <text x="655" y="385" font-size="22" fill="#b9c9bf">Nearby person or collector, same country</text>
+    <text x="655" y="435" font-size="27" fill="#6ee7a0">3  RULES + UPCYCLE</text>
+    <text x="655" y="470" font-size="22" fill="#b9c9bf">Country destination guide, 20 ideas</text>
+  </g>
+  <text x="600" y="575" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="bold" fill="#6ee7a0">ARBITER HACKS • WASTE • ijol.vercel.app</text>
+</svg>
